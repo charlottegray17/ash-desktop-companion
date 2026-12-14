@@ -1,0 +1,5 @@
+.DS_Store
+*-log.txt
+Ash.log
+hours*.json
+*hours*.csv

@@ -1,0 +1,1403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>idle|0</title>
+<style>
+/* ================================================================
+   SETTINGS — change these and restart Ash to apply.
+   (They live in the <script> CONFIG block further down.)
+   ================================================================ */
+:root {
+  --skin: #C98F5F;
+  --skin-shade: #A9714A;
+  --skin-angry: #D9604A;
+  --hair: #6B4426;
+  --hair-light: #8A5A33;
+  --navy: #1F2D4D;
+  --navy-dark: #152038;
+  --turnout: #C9A86A;
+  --turnout-dark: #A88A50;
+  --reflect: #D7E84A;
+  --silver: #E6E9EE;
+  --helmet: #C8231F;
+  --helmet-dark: #941713;
+  --gold: #E2B33C;
+  --bubble: #FFFFFF;
+  --ink: #1D1D1F;
+  --muted: #5F6570;
+  --accent: #C8231F;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  background: transparent; overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  -webkit-user-select: none; user-select: none;
+}
+body.browser { background: #dfe3ea; }   /* only when opened in a normal browser */
+
+#stage { position: absolute; inset: 0; }
+
+/* ---------------- Speech bubble ---------------- */
+#bubble {
+  position: absolute; left: 12px; right: 12px; bottom: 300px;
+  background: var(--bubble); color: var(--ink);
+  border-radius: 18px; padding: 14px 16px 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.22), 0 2px 6px rgba(0,0,0,.12);
+  opacity: 0; transform: translateY(10px) scale(.96);
+  transition: opacity .25s ease, transform .25s ease, background .3s;
+  pointer-events: none;
+}
+#bubble.show { opacity: 1; transform: none; pointer-events: auto; }
+#bubble::after {
+  content: ""; position: absolute; bottom: -12px; right: 114px;
+  border: 12px solid transparent; border-top-color: var(--bubble); border-bottom: 0;
+  transition: border-color .3s;
+}
+#bubble .tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 6px;
+}
+#bubble .tag .lvl { display: inline-flex; gap: 3px; margin-left: 4px; }
+#bubble .tag .lvl i { width: 6px; height: 6px; border-radius: 50%; background: #d6d9de; }
+#bubble .tag .lvl i.on { background: var(--accent); }
+#text { font-size: 15px; line-height: 1.38; font-weight: 500; min-height: 42px; }
+#buttons { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+button {
+  font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+  border: 0; border-radius: 999px; padding: 8px 14px;
+  transition: transform .08s ease, filter .15s;
+}
+button:active { transform: scale(.96); }
+button.primary { background: var(--accent); color: #fff; }
+button.secondary { background: #EEF0F3; color: var(--ink); }
+button:hover { filter: brightness(1.06); }
+#menuBtn {
+  position: absolute; top: 8px; right: 10px; background: transparent; color: var(--muted);
+  padding: 2px 6px; font-size: 16px; line-height: 1; border-radius: 6px;
+}
+#menu {
+  position: absolute; top: 30px; right: 8px; background: #fff; border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.2); padding: 6px; display: none; z-index: 5; min-width: 190px;
+}
+#menu.open { display: block; }
+#menu button { display: block; width: 100%; text-align: left; background: transparent; color: var(--ink); border-radius: 8px; font-weight: 550; }
+#menu button:hover { background: #F1F3F6; filter: none; }
+
+/* Hours view */
+#hours { display: none; font-size: 12.5px; margin-top: 2px; }
+body.hoursView #hours { display: block; overflow-y: auto; min-height: 0; }
+#hours .total.first { margin-top: 0; padding-top: 0; border-top: 0; }
+#hours table.days { margin-top: 6px; padding-top: 4px; border-top: 1px solid #ECEEF1; }
+body.hoursView #bubble { display: flex; flex-direction: column; max-height: calc(100vh - 312px); }   /* long weeks scroll inside the bubble */
+body.hoursView #bubble > * { flex-shrink: 0; }
+body.hoursView #bubble > #hours { flex-shrink: 1; }
+body.hoursView #text { min-height: 0; font-size: 13px; }
+#hours .foot { font-size: 11px; color: var(--muted); margin-top: 4px; }
+#hours table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#hours td { padding: 2px 0; white-space: nowrap; }
+#hours td.r { text-align: right; }
+#hours td.dim { color: var(--muted); }
+#hours .over { color: #B3261E; font-weight: 650; } #hours .under { color: #1E7A46; font-weight: 650; }
+#hours .total { margin-top: 5px; padding-top: 5px; border-top: 1px solid #ECEEF1; font-weight: 650; }
+#hours tr.sub td { font-size: 11px; color: var(--muted); padding-top: 0; padding-bottom: 5px; white-space: normal; }
+#hours .weekend { margin-top: 3px; font-size: 12px; }
+#hours .activity { margin-top: 6px; padding-top: 5px; border-top: 1px dashed #E3E6EB; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+#hours .activity b { color: var(--ink); font-weight: 650; }
+#buttons .timepick { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+#buttons .timepick { flex-wrap: wrap; width: 100%; }
+#buttons .timepick b { min-width: 46px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#buttons .timepick button.step { padding: 4px 8px; min-width: 0; font-size: 12px; font-weight: 600; border-radius: 8px; border: 1px solid #D7DBE2; background: #fff; color: inherit; cursor: pointer; }
+#menu button[hidden] { display: none; }
+
+/* Furious bubble */
+body[data-level="3"] #bubble { --bubble: #FFF1EF; }
+body[data-level="3"] #bubble { animation: shake .45s ease-in-out infinite; }
+body[data-level="3"] #text { font-weight: 750; color: #8E120E; }
+@keyframes shake {
+  0%,100% { transform: translateX(0); } 20% { transform: translateX(-3px) rotate(-.6deg); }
+  40% { transform: translateX(3px) rotate(.6deg); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); }
+}
+
+/* ---------------- Character (image layers, "Ash v3" art) ----------------
+   The art lives in Resources/art/ as 896×1200 transparent PNGs.
+   Every image shares the same canvas, so all overlay positions below are
+   in that 896×1200 space (see the <svg id="fx"> viewBox).                 */
+#char {
+  position: absolute; right: 14px; bottom: -14px; width: 224px; height: 300px;
+  transform: translateX(270px);
+  will-change: transform;
+}
+#char.moving { transition: transform 2.1s linear; }
+#shadow {
+  position: absolute; left: 50%; bottom: 25px; width: 128px; height: 14px; margin-left: -64px;
+  background: radial-gradient(closest-side, rgba(0,0,0,.26), rgba(0,0,0,0));
+}
+#body-bob, #figure { position: absolute; inset: 0; transform-origin: 50% 89.3%; }
+#figure img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; transition: opacity .12s ease; pointer-events: none;
+  -webkit-user-drag: none;
+}
+#figure img.on { opacity: 1; }
+#figure img.blinkframe { transition: none; z-index: 2; }
+#fx { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+/* walking: bob + a little waddle (there are no walk frames yet) */
+#char.walking #body-bob { animation: bob .42s ease-in-out infinite; }
+#char.walking #figure  { animation: waddle .84s ease-in-out infinite; }
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes waddle { 0%,100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+
+/* idle breathing */
+#char.idle #figure { animation: breathe 3.2s ease-in-out infinite; }
+@keyframes breathe { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.006, 1.014); } }
+
+/* impatient bounce (annoyed / angry) */
+body[data-mood="annoyed"] #char.idle #body-bob,
+body[data-mood="angry"] #char.idle #body-bob { animation: tap .5s ease-in-out infinite; }
+@keyframes tap { 0%,100% { transform: translateY(0); } 50% { transform: translateY(2px) scaleY(.992); } }
+
+/* furious: whole-body tremble */
+body[data-mood="furious"] #char.idle #figure { animation: fume .28s ease-in-out infinite; }
+@keyframes fume { 0%,100% { transform: rotate(0) translateX(0); } 25% { transform: rotate(-1.4deg) translateX(-1px); } 75% { transform: rotate(1.4deg) translateX(1px); } }
+
+/* happy hop while waving / celebrating */
+#char.waving #body-bob { animation: hop .55s ease-in-out 3; }
+@keyframes hop { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-9px) scaleY(1.01); } 70% { transform: translateY(0) scaleY(.985); } }
+
+/* real walk frames (no-helmet outfit): mirror when walking right, lift on passing frames */
+#char.walkart #body-bob, #char.walkart #figure { animation: none !important; }
+#char.walking #figure img { transition: none; }
+#char.walkart:not(.flip) #figure { transform: scaleX(-1); }
+#char.walkart #figure[data-pose="walk-2"], #char.walkart #figure[data-pose="walk-4"] { translate: 0 -5px; }
+
+/* hair flop: loose locks over his hairline (hidden under the helmet, or when switched off in the menu bar) */
+#figure[data-outfit="helmet"] #locks, body.nohair #locks { display: none; }
+
+/* steam (furious) */
+#steam { display: none; }
+body[data-mood="furious"] #steam { display: inline; }
+#steam path { animation: steam 1.1s ease-out infinite; opacity: 0; }
+#steam path:nth-child(2) { animation-delay: .35s; } #steam path:nth-child(3) { animation-delay: .7s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(20px); } 30% { opacity: .95; } 100% { opacity: 0; transform: translateY(-70px); } }
+
+/* siren lights: only when he's furious AND wearing the helmet */
+#siren { display: none; }
+body[data-mood="furious"] #figure[data-outfit="helmet"] #siren { display: inline; }
+#siren circle { animation: siren .5s steps(1) infinite; }
+#siren circle:nth-child(2) { animation-delay: .25s; }
+@keyframes siren { 0% { fill: #FF2A1F; } 50% { fill: #2A6BFF; } }
+#siren circle { filter: drop-shadow(0 0 10px currentColor); }
+
+#spray { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: visible; }
+#spray .stream { fill: none; stroke: #8FD3FF; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 16 9; animation: flow .22s linear infinite; opacity: .92; }
+#spray .core { fill: none; stroke: #E9F7FF; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 10 15; animation: flow .18s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -25; } }
+#spray .drop { fill: #8FD3FF; }
+.drip { position: absolute; width: 7px; height: 11px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #8FD3FF; opacity: .9; pointer-events: none; z-index: 6; }
+#bubble.soaked { animation: soak .35s ease-in-out 3; }
+@keyframes soak { 0%,100% { transform: none; } 30% { transform: translateX(-6px) rotate(-1.5deg); } 70% { transform: translateX(5px) rotate(1deg); } }
+</style>
+</head>
+<body data-mood="sassy" data-level="0">
+<div id="stage">
+  <div id="bubble" role="dialog" aria-live="polite">
+    <button id="menuBtn" title="Options">⋯</button>
+    <div id="menu">
+      <button data-act="hours">📊 My hours</button>
+      <button data-act="lunch">🥪 Going to lunch</button>
+      <button data-act="break">☕ Taking a break</button>
+      <button data-act="call">📞 I'm on a call (30 min)</button>
+      <button data-act="dayoff">🏁 Clock off for today</button>
+      <button data-act="quit">✕ Quit Ash</button>
+    </div>
+    <div class="tag"><span id="tagIcon">💧</span><span id="tagText">Water check</span><span class="lvl" id="lvl"><i></i><i></i><i></i><i></i></span></div>
+    <div id="text"></div>
+    <div id="hours"></div>
+    <div id="buttons"></div>
+  </div>
+
+  <svg id="spray"></svg>
+  <div id="char" class="idle" aria-label="Ash the firefighter">
+    <div id="shadow"></div>
+    <div id="body-bob">
+      <div id="figure" data-outfit="tucked">
+        <!-- pose images are added here by the art loader -->
+        <svg id="fx" viewBox="0 0 896 1200" aria-hidden="true">
+          <defs><linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2514" stop-opacity="0"/><stop offset=".2" stop-color="#4f2816" stop-opacity="1"/><stop offset=".45" stop-color="#5a2d18"/><stop offset="1" stop-color="#4a2414"/></linearGradient></defs>
+          <g id="locks"></g>
+          <g id="steam" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round">
+            <path d="M262 330 q-26 -26 0 -52 q26 -26 0 -52"/>
+            <path d="M634 330 q26 -26 0 -52 q-26 -26 0 -52"/>
+            <path d="M448 60 q-26 -26 0 -52 q26 -26 0 -52"/>
+          </g>
+          <g id="siren"><circle cx="372" cy="118" r="17"/><circle cx="524" cy="118" r="17"/></g>
+          <!-- invisible marker the water spray starts from; moved per hose image -->
+          <circle id="nozzleTip" cx="205" cy="540" r="6" fill="none"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =================================================================
+   CONFIG — edit freely. Times are 24h, minutes are minutes.
+   ================================================================= */
+const CONFIG = {
+  companionName: "Ash",
+  yourName: "Charlotte",
+  workDays: [1, 2, 3, 4, 5],          // 0 = Sun … 6 = Sat
+  // Ash never clocks you in by himself. On work days, from this time, he pops by to ask if you're starting.
+  greetFrom: "09:00", greetRetryMinutes: 45, greetMaxTries: 3,
+  // Routine reminders run on ACTIVE working time (on shift, awake, not on a break), counted from when you clock in
+  stretchEvery: 75, waterEvery: 90, stretchSnoozeMinutes: 10,
+  quietStartMinutes: 30,               // nothing routine in the first half hour of a shift
+  pepFirstAfter: [45, 60],             // first pep talk this many active minutes after clocking in
+  pepSecond: { notBefore: "14:30", minAfterFirst: 150, minDayLeft: 75 },   // optional second one, afternoons only
+  typicalDayMinutes: 510,              // 8h30 including lunch: how he judges "enough of the day left"
+  lunchAt: "13:00", lunchMinWorkFirst: 120, lunchFollowUpMinutes: 30, lunchMaxPrompts: 5,
+  // While you're on lunch or a break, he checks you're back after this long, then every 30 minutes
+  backCheckLunch: 60, backCheckBreak: 30, backCheckAgain: 30,
+  // The rules every unsolicited visit goes through
+  minGapMinutes: 20, maxPerHour: 3, autoHideSeconds: 40,
+  combineWithinMinutes: 5,             // stretch and water due this close together become one visit
+};
+
+/* ================================================================= */
+const N = CONFIG.yourName, A = CONFIG.companionName;
+const LINES = {
+  water: [
+    [ `Hey. When did you last drink water? Don't answer, I can see your face. Go hydrate.`,
+      `Quick welfare check: you're about 60% water and currently running on fumes and spreadsheets. Drink something.`,
+      `I put out fires for a living. Don't make me put out the one in your brain. Water, please.` ],
+    [ `Still no water? Bold choice. I respect it. I hate it, but I respect it.`,
+      `I asked nicely. This is me asking slightly less nicely. Sip. The. Water.`,
+      `That glass isn't decorative, ${N}.` ],
+    [ `${N}. I carry people out of burning buildings. I can absolutely carry a glass of water to your desk. Don't make me.`,
+      `You are drying out like kindling over there. I am professionally trained to deal with kindling.` ],
+    [ `THIS IS A HYDRATION EMERGENCY. I'm calling it in. All units: she has NOT had her water.`,
+      `I'm not angry, I'm just… no, I'm angry. DRINK. THE. WATER.` ],
+  ],
+  stretch: [
+    [ `You've been welded to that chair for a while. Stand up, roll your shoulders. Pretend you're warming up for a rescue.`,
+      `Movement break. Arms up, big stretch, like you're reaching for the good biscuits on the top shelf.` ],
+    [ `I said stretch, not "think about stretching." Up you get.`,
+      `Your spine just filed a complaint and guess who has to deal with it. Stand up.` ],
+    [ `I do 200 push-ups before breakfast. I'm asking you for ONE stretch. One.`,
+      `If you don't get up, I'm doing a fireman's carry and walking you round the room myself.` ],
+    [ `CODE RED. Posture has collapsed. Structural integrity compromised. EVERYBODY UP. And by everybody I mean YOU.` ],
+  ],
+  screen: [
+    [ `Eyes off the screen. Look at something 20 feet away for 20 seconds. I'll wait. I'm very patient. (I'm not.)`,
+      `Screen break: look out the window. London's still there. Probably raining. Look anyway.`,
+      `20-20-20 time. Twenty seconds, something far away. Your eyeballs will write you a thank-you card.` ],
+    [ `That wasn't 20 seconds. That was you checking Slack. I saw it.`,
+      `Your eyes are begging for a break and I'm translating for them. Look away.` ],
+    [ `You're staring at that screen like it owes you money. Look. Away.` ],
+    [ `EYES. OFF. THE. SCREEN. I will literally stand in front of it. I AM standing in front of it.` ],
+  ],
+  motivation: [
+    `You're doing better than you think. Annoyingly well, actually. Keep going.`,
+    `Reminder: you're the one who keeps everything running. That's basically my job, minus the hose.`,
+    `Halfway through and nothing's on fire. Professionally speaking? Impressive.`,
+    `Whatever you're working on: you've got this. And if you don't, I've got a ladder.`,
+    `Hot take: you deserve a proper lunch. Away from the desk. I'm serious, I'll check.`,
+    `Small wins count. Tick something off that list and come brag to me.`,
+    `You've handled harder days than this one. Shoulders down, jaw unclenched, carry on.`,
+  ],
+  done: {
+    water:   [`Look at you, hydrated and thriving. I'm almost proud.`, `Gold star. Gold helmet, actually. See you in a bit.`, `Lovely. Your brain says thanks. I said "you're welcome" on your behalf.`],
+    stretch: [`Beautiful. Very athletic. You're basically one of us now.`, `Look at that posture. Practically recruitment-poster material.`],
+    screen:  [`Nice. Your eyes thank you. I'm accepting thanks on their behalf.`, `See? The world exists beyond the screen. Back to it, champ.`],
+    combo:   [`Stretched AND hydrated. Overachiever.`, `Both? In one go? I'm putting you up for a medal.`],
+    quick:   [`First time of asking? Oh. Oh, I think I'm in love.`, `Look at you, doing it straight away. Be still, my heart.`, `No arguing, no "not yet"... I need a minute. That was beautiful.`],
+    late:    [`FINALLY. Was that so hard? Don't answer that.`, `Thank you. I'll be lowering my blood pressure now.`, `Crisis averted. I'm putting this in the incident report.`],
+  },
+  notYet: [
+    `Fine. I'll be back in a few. I always come back.`,
+    `Mm-hm. Sure. I'm setting a timer and telling the whole station.`,
+    `Wow. Okay. I'm coming back angrier. Just so you know.`,
+    `I'm going to pretend I didn't hear that. See you in TWO minutes.`,
+  ],
+  greeting: [`Morning, ${N}! Ready to start your shift? I'll get the clock going when you say so.`,
+             `Rise and shine. Are we clocking in, or is it a slow start today?`],
+  greetNotYet: [`No rush. I'll check back in a bit.`, `Fair. Coffee first. I'll pop back later.`],
+  shiftStart: [`Clocked in at {T}. Helmet on. I'll give you half an hour to settle in before I start nagging.`,
+               `Shift started at {T}. Settle in, I'll be quiet for a bit. Then I'm all over that water.`],
+  stretchEyes: [`Stretch time. And while you're up, rest your eyes on something far away for a few seconds.`,
+                `Up you get: shoulders back, big stretch, and give your eyes a break from the screen while you're at it.`],
+  combo: [
+    [ `Two birds, one fire engine: stand up, stretch, and grab some water while you're up.`,
+      `Stretch-and-sip break. Up, arms high, then refill that glass.` ],
+    [ `Still sitting, still thirsty. Stretch, then water. In that order. Go.` ],
+    [ `I'm combining missions because you keep dodging them. Stretch. Water. Now.` ],
+    [ `DOUBLE EMERGENCY. Posture AND hydration. Everybody up.` ],
+  ],
+  lunchPrompt: [`Lunch o'clock. Proper food, away from the desk. What's the plan?`, `It's lunchtime, ${N}. Step away from the inbox. Are we going?`, `Your stomach just called the station. Lunch?`],
+  lunchAgain: [`Lunch check, round two. Have you eaten yet?`, `Still no lunch? I'm not judging. I'm a bit judging. Food?`],
+  lunchGo: [`Enjoy your lunch! Tell me when you're back and I'll get the clock going again.`, `Off you go. Reminders are on hold. Tell me when you're back.`],
+  lunchLater: [`Okay, I'll come back at {T}. Don't make me bring the hose.`, `Fine. {T}. I've written it on my helmet.`],
+  lunchHad: [`Already eaten? Look at you. I'll stop asking.`, `Good. Fed humans make fewer mistakes. Noted.`],
+  breakGo: [`Break time. Go do something that isn't a screen. I'll be here.`],
+  backFromLunch: [`Welcome back! Hope that was a proper lunch. Clock's running again.`, `You're back! Fed and ready, I hope. Let's go.`],
+  backFromBreak: [`Welcome back. Clock's running again.`],
+  backCheckLunch: [`Back from lunch yet? It's been an hour. No rush, just checking.`, `Lunch check! Are you back, or still out enjoying yourself?`],
+  backCheckBreak: [`Still on your break? Just checking you're not stuck in the kitchen.`, `Break check: back yet?`],
+  stillOut: [`Enjoy it. I'll check again in half an hour.`, `Good. Take your time. Back in 30 to check.`],
+  skip: [`Fine, skipping this one. I'll catch you next time.`, `Okay. Next time, though.`],
+  waterNotNow: [`Not now? Okay. But I'm watching that glass.`, `Fine. Next time I'm bringing the bottle myself.`],
+  endOfDay: [`Shift over. Proud of you. Laptop shut, feet up, and don't you dare check Slack.`,
+             `Clocking off? Good. Whatever's left can wait till tomorrow. I'll be here when you're back.`,
+             `That's a wrap. You did good today. Same time tomorrow, partner.`],
+  summonOn: [`You rang? I'm right here. I don't leave before you do, that's the rule.`,
+             `Reporting for duty. Need something, or are you just admiring the helmet?`],
+  summonOff:[`Back already? Want me back on shift?`,
+             `Off duty, feet up… but for you I'll put the helmet back on. Starting a shift?`],
+  startEarly:[`Early start? Respect. Helmet on, let's go. I'll be keeping an eye on that water.`],
+  call:     [`On a call? Fine. I'll give you 30 minutes. Mute yourself before you sigh.`],
+  pause:    [`An hour off? Okay. I'll be at the station polishing things. Behave.`],
+  dayoff:   [`Done for today? I'll allow it. Go do something nice.`],
+  thanks:   [`Stop it. You'll make me blush. …Too late.`, `You're welcome. I'd carry you out of any burning building, you know.`, `Aw. Okay. Back to work before I get emotional.`],
+  justHi:   [`You came over just to say hi? To me? I'm not crying, it's smoke.`, `Hi. You're my favourite person to keep alive.`],
+  justVisiting: [`Oh. Just visiting. Okay. I'll be at the station… by myself… polishing the truck.`, `Fine. Go rest. I'll just be here. Missing you. Professionally.`],
+  lunch:    [`Lunch? Proper lunch, away from the desk. I'll be back at {T}.`, `Go eat something that isn't from a vending machine. See you at {T}.`],
+  back:     [`You're back! Right, where were we? Oh yes: water.`, `Welcome back. Water first, then the inbox.`],
+  away:     [`Oh. Okay. I'll go. I'll be back, though.`, `Fine, giving you some space. Not too much.`],
+  quit:     [`You're sending me home? Okay. Restart me when you miss me.`, `Off duty, then. The station's very quiet without you, just so you know.`],
+};
+const META = {
+  water:      { icon: "💧", tag: "Water check" },
+  stretch:    { icon: "🧘", tag: "Move it" },
+  screen:     { icon: "👀", tag: "Screen break" },
+  motivation: { icon: "🔥", tag: "Pep talk" },
+  greeting:   { icon: "🚒", tag: "Shift start" },
+  endOfDay:   { icon: "🏁", tag: "Shift over" },
+  summonOn:   { icon: "🚒", tag: "On duty" },
+  summonOff:  { icon: "🚒", tag: "Off duty" },
+  info:       { icon: "🚒", tag: A },
+  lunch:      { icon: "🥪", tag: "Lunch" },
+  combo:      { icon: "🧘", tag: "Stretch & sip" },
+  backCheck:  { icon: "↩️", tag: "Back yet?" },
+};
+const MOOD_BY_LEVEL = ["sassy", "annoyed", "angry", "furious"];
+
+/* ----------------------------------------------------------------- */
+const $ = (id) => document.getElementById(id);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const inApp = /native=1/.test(location.search) || !/Safari|Chrome|Firefox|Edg/.test(navigator.userAgent);
+if (!inApp) document.body.classList.add("browser");
+
+let signalSeq = 0;
+function ashNotes() {
+  const s = Companion.state;
+  return encodeURIComponent(JSON.stringify({
+    counts: s.counts, greet: s.greet,
+    lunch: s.sched ? s.sched.lunch.status : (s.lunchTakenDay === s.dayKey ? "taken" : ""),
+    sched: s.sched ? schedForSave(s.sched) : null,
+  }));
+}
+function signal(kind) {
+  const s = Companion.state;
+  document.title = kind + "|" + (++signalSeq) + "|" + (s.shiftStartedAt || 0) + "|" + (s.shiftEndedAt || 0)
+    + "|" + (s.pausedUntil || 0) + "|" + (s.pauseKind || "")       // the menu bar icon reads these
+    + "|" + (s.onBreak ? s.onBreak.start : 0) + "|" + (s.onBreak ? s.onBreak.kind : "")   // lunch / break, for the timesheet
+    + "|" + ashNotes()                                              // today's reminder plan and counts, kept with the timesheet
+    + "|" + (s.breakEndedAt || 0);                                  // "I've been back a while": when you were really back
+}
+
+const Companion = {
+  now: () => Date.now(),
+  state: {
+    pausedUntil: 0, pauseKind: "",
+    active: null,       // {type, level, shownAt}
+    busy: false,        // animating
+    onScreen: false,
+    dayKey: null,
+    shift: "off",       // on only after you clock in yourself · off
+    shiftStartedAt: 0, shiftEndedAt: 0,
+    sched: null,        // today's reminder plan, made fresh when you clock in (see "reminder scheduler")
+    onBreak: null,      // { kind: "lunch" | "break", start }
+    appearances: [],    // times of unsolicited visits, for "3 an hour" and "20 minutes apart"
+    lastAppearAt: 0,
+    counts: newCounts(),
+    greet: { tries: 0, nextAt: 0, done: false },
+    lunchTakenDay: "",
+    lastTickAt: 0,
+    hidden: false,      // switched off from the menu bar / keyboard shortcut: no window, reminders paused
+  },
+};
+window.Companion = Companion;
+
+function minutesOf(hhmm) { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; }
+function dayKeyOf(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+function onShift() { return Companion.state.shift === "on"; }   // only ever "on" after you clock in yourself
+function isWorkDay(d) { return CONFIG.workDays.includes(d.getDay()); }
+function atToday(t, hhmm) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() + minutesOf(hhmm) * 60000; }
+const ROUTINE = ["stretch", "water", "combo"];
+const isRoutine = (type) => ROUTINE.includes(type);
+function newCounts() { return { unsolicited: 0, stretch: 0, water: 0, combo: 0, pep: 0, lunch: 0, greeting: 0, backCheck: 0, completed: 0, snoozed: 0, dismissed: 0, ignored: 0 }; }
+
+/* ---------------- reminder scheduler (Ash 2.0) ----------------
+   One plan per shift, started fresh when you clock in: nothing from earlier in the day is owed.
+   Stretch and water run on ACTIVE working time (on shift, awake, not on a break), so lunch,
+   breaks and sleep never count towards them and nothing piles up while you're away.
+   Every unsolicited visit goes through one gate: max 3 in any rolling hour, normally 20+ minutes apart. */
+function newSched(t, workMin = 0) {
+  const s = Companion.state, [a, b] = CONFIG.pepFirstAfter;
+  return {
+    clockIn: t, workMin,
+    nextStretch: workMin + CONFIG.stretchEvery, nextWater: workMin + CONFIG.waterEvery,
+    stretchSnoozeAt: 0,                        // a "Not yet (10 min)" replaces the pending stretch, never adds one
+    level: { stretch: 0, water: 0 },           // his tone: grumpier after skipped reminders, friendly again once you do it
+    pep: { count: 0, firstAt: workMin + a + Math.round(Math.random() * (b - a)), firstDoneWork: 0 },
+    lunch: { status: s.lunchTakenDay === dayKeyOf(new Date(t)) ? "taken" : "pending",
+             dueAt: Math.max(atToday(t, CONFIG.lunchAt), t + CONFIG.lunchMinWorkFirst * 60000), prompts: 0, chosen: false },
+  };
+}
+function schedForSave(sc) {
+  return { nextStretch: sc.nextStretch, nextWater: sc.nextWater, stretchSnoozeAt: sc.stretchSnoozeAt, level: sc.level, pep: sc.pep, lunch: sc.lunch, clockIn: sc.clockIn };
+}
+function outcome(kind) { const c = Companion.state.counts; c[kind] = (c[kind] || 0) + 1; signal("state"); }
+
+// Which reminders would like to appear right now? Highest priority first: lunch, stretch, water, pep talk.
+function dueNow(t) {
+  const sc = Companion.state.sched; if (!sc) return [];
+  const w = sc.workMin, out = [];
+  if (sc.lunch.status === "pending" && t >= sc.lunch.dueAt && sc.lunch.prompts < CONFIG.lunchMaxPrompts)
+    out.push({ type: "lunch", chosen: sc.lunch.chosen, prio: 0 });
+  if (w < CONFIG.quietStartMinutes) return out;                  // settling in: nothing routine yet
+  const snoozed = sc.stretchSnoozeAt > 0;
+  const stretchDue = snoozed ? t >= sc.stretchSnoozeAt : w >= sc.nextStretch;
+  const waterDue = w >= sc.nextWater, near = CONFIG.combineWithinMinutes;
+  if (stretchDue && (waterDue || sc.nextWater - w <= near)) out.push({ type: "combo", chosen: snoozed, prio: 1 });
+  else if (stretchDue) out.push({ type: "stretch", chosen: snoozed, prio: 1 });
+  else if (waterDue && !snoozed && sc.nextStretch - w <= near) out.push({ type: "combo", chosen: false, prio: 2 });
+  else if (waterDue) out.push({ type: "water", chosen: false, prio: 2 });
+  const p = sc.pep;
+  if (p.count === 0 && w >= p.firstAt) {
+    if (w > p.firstAt + 90) { p.count = 1; p.firstDoneWork = w; }   // missed its moment: let it go, no catching up
+    else out.push({ type: "motivation", chosen: false, prio: 3 });
+  } else if (p.count === 1 && t >= atToday(t, CONFIG.pepSecond.notBefore) && w >= p.firstDoneWork + CONFIG.pepSecond.minAfterFirst
+             && sc.clockIn + CONFIG.typicalDayMinutes * 60000 - t >= CONFIG.pepSecond.minDayLeft * 60000) {
+    out.push({ type: "motivation", chosen: false, prio: 3 });
+  }
+  return out.sort((x, y) => x.prio - y.prio);
+}
+// The gate every unsolicited visit goes through. Snoozes you asked for skip the 20-minute rule, never the hourly cap.
+function mayAppear(t, chosen) {
+  const s = Companion.state;
+  s.appearances = s.appearances.filter((x) => t - x < 3600000);
+  if (s.appearances.length >= CONFIG.maxPerHour) return false;
+  if (!chosen && t - s.lastAppearAt < CONFIG.minGapMinutes * 60000) return false;
+  return true;
+}
+function present(type, t) {
+  const s = Companion.state, sc = s.sched;
+  s.appearances.push(t); s.lastAppearAt = t;
+  const c = s.counts; c.unsolicited++; c[type === "motivation" ? "pep" : type]++;
+  let level = 0;
+  if (sc && type === "stretch") level = sc.level.stretch;
+  if (sc && type === "water") level = sc.level.water;
+  if (sc && type === "combo") level = Math.max(sc.level.stretch, sc.level.water);
+  if (sc && type === "lunch") sc.lunch.prompts++;
+  if (sc && type === "motivation") { sc.pep.count++; if (sc.pep.count === 1) sc.pep.firstDoneWork = sc.workMin; }
+  if (sc && (type === "stretch" || type === "combo")) sc.stretchSnoozeAt = 0;
+  signal("state");
+  return show({ type, level, unsolicited: true });
+}
+
+function newDay(key) {
+  const s = Companion.state;
+  s.dayKey = key; s.shift = "off"; s.sched = null; s.onBreak = null; s.shiftStartedAt = 0; s.shiftEndedAt = 0;
+  s.pausedUntil = 0; s.pauseKind = ""; s.counts = newCounts(); s.appearances = []; s.lastAppearAt = 0;
+  s.greet = { tries: 0, nextAt: 0, done: false };
+}
+
+function tick() {
+  const s = Companion.state;
+  const t = Companion.now(), d = new Date(t);
+  const key = dayKeyOf(d);
+  if (s.dayKey !== key) newDay(key);
+  // the working clock: only on shift, awake and not on a break (a big jump means the Mac was asleep)
+  const dt = s.lastTickAt ? t - s.lastTickAt : 0; s.lastTickAt = t;
+  if (s.sched && onShift() && !s.onBreak && dt > 0 && dt < 3 * 60000) s.sched.workMin += dt / 60000;
+  if (inApp && !Companion.gotHours && performance.now() < 8000) return;   // wait for the timesheet first
+  if (s.hidden || s.busy || s.active) return;
+  if (!onShift()) return maybeGreet(t, d);
+  if (s.onBreak) {                     // on lunch or a break: nothing else, but he does check you're back
+    if (t >= breakCheckAt(s.onBreak) && mayAppear(t, true)) present("backCheck", t);
+    return;
+  }
+  if (t < s.pausedUntil) return;
+  const sc = s.sched; if (!sc) return;
+  if (sc.workMin > sc.nextWater + 45) sc.nextWater = sc.workMin + CONFIG.waterEvery - 45;  // couldn't fit it in: skip it, don't stack it up
+  const due = dueNow(t); if (!due.length) return;
+  const next = due[0];
+  // keep the slot free if lunch is nearly due
+  if (next.type !== "lunch" && !next.chosen && sc.lunch.status === "pending" && sc.lunch.dueAt > t && sc.lunch.dueAt - t < CONFIG.minGapMinutes * 60000) return;
+  if (!mayAppear(t, next.chosen)) return;
+  present(next.type, t);
+}
+Companion.tick = tick;
+
+// Before you've clocked in on a work day, he pops by (at most a few times) to ask. He never clocks you in himself.
+function maybeGreet(t, d) {
+  const s = Companion.state, g = s.greet;
+  if (s.shiftEndedAt || g.done || g.tries >= CONFIG.greetMaxTries || !isWorkDay(d)) return;
+  if (t < atToday(t, CONFIG.greetFrom) || t < g.nextAt) return;
+  if (!mayAppear(t, false)) return;
+  g.tries++; g.nextAt = t + CONFIG.greetRetryMinutes * 60000;
+  present("greeting", t);
+}
+
+/* -------- disappearing after 40 seconds if you don't answer -------- */
+let autoHideTimer = null;
+function startAutoHide() { stopAutoHide(); autoHideTimer = setTimeout(onIgnored, CONFIG.autoHideSeconds * 1000); }
+function stopAutoHide() { if (autoHideTimer) { clearTimeout(autoHideTimer); autoHideTimer = null; } }
+// Hovering over the bubble pauses the countdown; clicking or typing in it stops it (so a choice is never cut off)
+$("bubble").addEventListener("pointerenter", () => { const a = Companion.state.active; if (a && a.unsolicited && !a.engaged) stopAutoHide(); });
+$("bubble").addEventListener("pointerleave", () => { const a = Companion.state.active; if (a && a.unsolicited && !a.engaged && !Companion.state.busy) startAutoHide(); });
+for (const ev of ["pointerdown", "keydown", "focusin"]) $("bubble").addEventListener(ev, () => { const a = Companion.state.active; if (a) { a.engaged = true; stopAutoHide(); } });
+
+// Not answering is not the same as doing it: routine reminders wait for their next regular time
+async function onIgnored() {
+  const s = Companion.state, a = s.active;
+  if (!a || s.busy || !a.unsolicited || a.engaged) return;
+  s.busy = true; outcome("ignored");
+  if (isRoutine(a.type)) routineSkipped(a.type, a);
+  else if (a.type === "lunch" && s.sched) { s.sched.lunch.dueAt = Companion.now() + CONFIG.lunchFollowUpMinutes * 60000; s.sched.lunch.chosen = false; }
+  else if (a.type === "backCheck" && s.onBreak) s.onBreak.checkAt = Companion.now() + CONFIG.backCheckAgain * 60000;
+  await leave();
+}
+function routineDone(type) {                     // only an explicit "done" marks it done
+  const sc = Companion.state.sched; if (!sc) return;
+  if (type === "stretch" || type === "combo") { sc.nextStretch = sc.workMin + CONFIG.stretchEvery; sc.stretchSnoozeAt = 0; sc.level.stretch = 0; }
+  if (type === "water" || type === "combo") { sc.nextWater = sc.workMin + CONFIG.waterEvery; sc.level.water = 0; }
+}
+function routineSkipped(type, a) {               // ignored or skipped: next regular time, a touch grumpier
+  const sc = Companion.state.sched; if (!sc) return;
+  const base = a && a.workAtShow != null ? a.workAtShow : sc.workMin;
+  if (type === "stretch" || type === "combo") { sc.nextStretch = base + CONFIG.stretchEvery; sc.stretchSnoozeAt = 0; sc.level.stretch = Math.min(3, sc.level.stretch + 1); }
+  if (type === "water" || type === "combo") { sc.nextWater = base + CONFIG.waterEvery; sc.level.water = Math.min(3, sc.level.water + 1); }
+}
+
+/* -------- lunch -------- */
+function lunchButtons() {
+  addBtn("I'm going to lunch 🥪", "primary", () => goLunch(false));
+  addBtn("Remind me later", "secondary", () => lunchLaterPicker());
+  addBtn("Already had lunch", "secondary", () => lunchHad());
+}
+function timeStepper(start, lo, hi, label) {
+  let v = Math.min(hi, Math.max(lo, start));
+  const wrap = document.createElement("div"); wrap.className = "timepick";
+  const show = document.createElement("b");
+  const draw = () => { show.textContent = clock(v); };
+  const step = (txt, d) => { const b = document.createElement("button"); b.className = "step"; b.textContent = txt;
+    b.addEventListener("click", (e) => { e.stopPropagation(); v = Math.min(hi, Math.max(lo, v + d * 60000)); draw(); }); return b; };
+  wrap.append(label, step("−15", -15), step("−5", -5), show, step("+5", 5), step("+15", 15));
+  draw();
+  return { el: wrap, get: () => v };
+}
+function lunchLaterPicker() {
+  const s = Companion.state; if (s.active) s.active.engaged = true; stopAutoHide();
+  $("text").textContent = "When should I come back?";
+  const btns = $("buttons"); btns.innerHTML = "";
+  for (const [lbl, min] of [["15 min", 15], ["30 min", 30], ["1 hour", 60]]) addBtn(lbl, "secondary", () => lunchLater(Companion.now() + min * 60000));
+  const now = Companion.now();
+  const pick5 = timeStepper(Math.ceil((now + 45 * 60000) / 900000) * 900000, Math.ceil((now + 5 * 60000) / 300000) * 300000, now + 8 * 3600000, "At ");
+  btns.appendChild(pick5.el);
+  addBtn("Set", "primary", () => lunchLater(Math.max(pick5.get(), Companion.now() + 60000)));
+}
+async function lunchLater(at) {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  if (s.sched) { s.sched.lunch.dueAt = at; s.sched.lunch.chosen = true; }
+  outcome("snoozed");
+  await say(pick(LINES.lunchLater).replace("{T}", clock(at)), "happy", 2400);
+  await leave();
+}
+async function lunchHad() {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  if (s.sched) s.sched.lunch.status = "taken";
+  s.lunchTakenDay = s.dayKey; outcome("completed");
+  await say(pick(LINES.lunchHad), "happy", 2200);
+  await leave();
+}
+async function goLunch(fromMenu) { return startBreak("lunch", fromMenu); }
+async function startBreak(kind = "break", fromMenu = true) {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  const t = Companion.now();
+  if (kind === "lunch") { if (s.sched) s.sched.lunch.status = "on"; s.lunchTakenDay = s.dayKey; }
+  if (s.sched) s.sched.stretchSnoozeAt = 0;            // reminders are suspended until you're back
+  s.onBreak = { kind, start: t };
+  if (!fromMenu) outcome("completed"); else signal("state");
+  await say(pick(kind === "lunch" ? LINES.lunchGo : LINES.breakGo), "happy", 2600);
+  await leave();
+}
+/* "Back from lunch?" while you're on lunch or a break */
+function breakCheckAt(b) {
+  return b.checkAt || b.start + (b.kind === "lunch" ? CONFIG.backCheckLunch : CONFIG.backCheckBreak) * 60000;
+}
+function backCheckButtons() {
+  const s = Companion.state, b = s.onBreak;
+  addBtn("↩️ I'm back", "primary", () => backFromBreak());
+  addBtn("I've been back a while", "secondary", () => backSincePicker());
+  addBtn("Still out", "secondary", async () => {
+    s.busy = true; stopAutoHide(); outcome("snoozed");
+    if (s.onBreak) s.onBreak.checkAt = Companion.now() + CONFIG.backCheckAgain * 60000;
+    await say(pick(LINES.stillOut), "happy", 2200); await leave();
+  });
+}
+function backSincePicker() {
+  const s = Companion.state, b = s.onBreak; if (s.active) s.active.engaged = true; stopAutoHide();
+  if (!b) return backFromBreak();
+  $("text").textContent = "When did you get back? I'll fix your timesheet.";
+  const btns = $("buttons"); btns.innerHTML = "";
+  const now = Companion.now(), guess = b.start + (b.kind === "lunch" ? 60 : 15) * 60000;
+  const back = timeStepper(Math.min(Math.round(guess / 300000) * 300000, now), Math.ceil((b.start + 60000) / 300000) * 300000, now, "Back at ");
+  btns.appendChild(back.el);
+  addBtn("Set", "primary", () => backFromBreak(Math.min(back.get(), Companion.now())));
+  addBtn("Cancel", "secondary", () => dismiss(null));
+}
+async function backFromBreak(backAt) {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  const b = s.onBreak, t = Companion.now();
+  const since = b && backAt && backAt > b.start && backAt < t - 60000 ? backAt : 0;
+  if (s.active && s.active.type === "backCheck") outcome("completed");
+  if (b) {
+    if (b.kind === "lunch" && s.sched) s.sched.lunch.status = "taken";
+    if (since && s.sched) s.sched.workMin += (t - since) / 60000;   // the time since you got back was work
+    s.breakEndedAt = since;
+    s.onBreak = null;
+    s.lastAppearAt = Math.max(s.lastAppearAt, t);       // a quiet 20 minutes to settle back in
+  }
+  s.pausedUntil = 0; s.pauseKind = "";
+  signal("state"); s.breakEndedAt = 0;
+  if (since) await say(`Got it: back since ${clock(since)}. Timesheet fixed. Welcome back!`, "happy", 2600);
+  else await say(pick(!b ? LINES.back : b.kind === "lunch" ? LINES.backFromLunch : LINES.backFromBreak), "happy", 2400);
+  await leave();
+}
+
+// The Mac woke up: the sleep didn't count as work, and there's no backlog, just a couple of quiet minutes
+Companion.onWake = function (gapMs) {
+  const s = Companion.state, t = Companion.now();
+  s.lastTickAt = t;
+  s.lastAppearAt = Math.max(s.lastAppearAt, t - (CONFIG.minGapMinutes - 2) * 60000);
+  if (s.sched && s.sched.stretchSnoozeAt && s.sched.stretchSnoozeAt < t) s.sched.stretchSnoozeAt = t + 2 * 60000;
+};
+
+/* ---------------- Ash's art: outfits, poses and fallbacks ----------------
+   Drop PNGs into Resources/art/ named <pose><outfit>.png and restart Ash.
+   Anything missing is simply skipped, and the nearest pose is used instead.
+     outfits:  "" (no helmet) · "-helmet" (helmet on) · "-tucked" (under his arm)
+     poses:    neutral blink sassy annoyed angry furious happy talk water-bottle
+               cheers hose-angry hose-furious wave stretch walk-1 walk-2
+   ------------------------------------------------------------------------ */
+const ART = {
+  outfits: { none: "", helmet: "-helmet", tucked: "-tucked" },
+  poses: ["neutral", "blink", "sassy", "annoyed", "angry", "furious", "happy", "talk",
+          "water-bottle", "cheers", "hose-angry", "hose-furious", "wave", "stretch", "love", "sad",
+          "walk-1", "walk-2", "walk-3", "walk-4"],
+  // walk cycle: stride (arms back) → passing (arms back) → stride (fist forward) → passing (fist forward)
+  walkOrder: ["walk-1", "walk-4", "walk-3", "walk-2"],
+  walkPassing: ["walk-2", "walk-4"],
+  walkIdx: 0,
+  special: null,     // a one-off pose for a moment, e.g. "cheers" after a drink
+  // nearest-pose fallbacks, best first ("neutral" is always the last resort)
+  fallback: {
+    sassy: ["sassy", "talk"], annoyed: ["annoyed"], angry: ["angry", "annoyed"],
+    furious: ["furious", "angry"], happy: ["happy", "cheers"], wave: ["wave", "happy"],
+    cheers: ["cheers", "happy"], talk: ["talk"], stretch: ["stretch", "happy"],
+    love: ["love", "happy"], sad: ["sad"],
+    "hose-angry": ["hose-angry", "hose-furious"], "hose-furious": ["hose-furious", "hose-angry"],
+  },
+  // where the nozzle tip is in each hose image (896×1200 pixels). Re-measure for new hose art.
+  nozzle: { "hose-angry-helmet": [205, 540], "hose-furious-helmet": [110, 429],
+            "hose-angry": [204, 536], "hose-furious": [204, 536] },
+  have: {},          // "neutral-helmet" -> <img>
+  outfit: "tucked",
+  shown: null,
+};
+ART.ready = Promise.all(Object.values(ART.outfits).flatMap((suf) => ART.poses.map((pose) => new Promise((res) => {
+  const name = pose + suf, img = new Image();
+  img.onload = () => { img.alt = ""; img.dataset.name = name; ART.have[name] = img; res(); };
+  img.onerror = () => res();
+  img.src = "art/" + name + ".png";
+})))).then(() => {
+  // add in a stable order so layering never flickers
+  const fig = $("figure"), fx = $("fx");
+  Object.keys(ART.have).sort().forEach((n) => fig.insertBefore(ART.have[n], fx));
+  if (!ART.usable(ART.outfit)) ART.outfit = ["none", "tucked", "helmet"].find(ART.usable) || "none";
+  renderPose();
+});
+ART.has = (outfit, pose) => !!ART.have[pose + ART.outfits[outfit]];
+ART.walkFrames = () => ART.walkOrder.filter((f) => ART.has(ART.outfit, f));
+ART.usable = (outfit) => ART.has(outfit, "neutral");
+ART.resolve = (outfit, want) => {
+  for (const p of [...(ART.fallback[want] || [want]), "neutral"]) if (ART.has(outfit, p)) return p;
+  return null;
+};
+// Pick his outfit as he walks in. It stays until he walks off.
+function chooseOutfit(type, level) {
+  const usable = Object.keys(ART.outfits).filter(ART.usable);
+  if (!usable.length) return;
+  const prefer = (list) => list.find((o) => usable.includes(o)) || usable[0];
+  let o;
+  if (type === "greeting" || type === "startEarly") o = prefer(["helmet", "none", "tucked"]);          // on duty
+  else if (["motivation", "summonOn", "summonOff"].includes(type)) o = prefer(["none", "tucked", "helmet"]); // relaxed, helmet off: these are his heart-on-sleeve moments
+  else if (["info", "endOfDay", "dayoff"].includes(type)) o = prefer(["tucked", "none", "helmet"]); // off duty
+  else if (level >= 3) o = prefer(["helmet", "none", "tucked"]);                                      // full emergency: helmet + sirens
+  else if (level === 2) o = Math.random() < 0.5 ? prefer(["helmet", "none", "tucked"]) : prefer(["none", "helmet", "tucked"]); // cross either way
+  else {                                                                                               // everyday: mostly no helmet, sometimes not
+    const weights = { none: 0.6, tucked: 0.25, helmet: 0.15 };
+    const pool = usable.map((u) => [u, weights[u]]), total = pool.reduce((a, [, w]) => a + w, 0);
+    let r = Math.random() * total; o = pool.find(([, w]) => (r -= w) <= 0)?.[0] || pool[0][0];
+  }
+  ART.outfit = o; renderPose();
+}
+Companion.chooseOutfit = chooseOutfit;
+function wantedPose() {
+  const b = document.body, mood = b.dataset.mood || "neutral", type = b.dataset.type;
+  const c = $("char");
+  if (c.classList.contains("walking")) {
+    const frames = ART.walkFrames();
+    if (frames.length) return frames[ART.walkIdx % frames.length];
+  }
+  if (ART.special) return ART.special;
+  if (c.classList.contains("waving")) return "wave";
+  const cross = mood === "angry" || mood === "furious";
+  if (b.classList.contains("spraying") || (type === "water" && cross)) return mood === "furious" ? "hose-furious" : "hose-angry";
+  if ((type === "water" || type === "combo") && !cross && mood !== "happy" && ART.has(ART.outfit, "water-bottle")) return "water-bottle";
+  return mood;
+}
+function renderPose() {
+  if (!Object.keys(ART.have).length) return;
+  let want = wantedPose();
+  // Getting cross needs the gear: if this outfit can't show it, he suits up (helmet on).
+  const gear = want.startsWith("hose") || want === "angry" || want === "furious";
+  if (gear && ART.resolve(ART.outfit, want) === "neutral" && ART.usable("helmet") && ART.resolve("helmet", want) !== "neutral") ART.outfit = "helmet";
+  // Heartfelt moments (love-struck, sad): if this outfit can't show them, the helmet comes off.
+  if ((want === "love" || want === "sad") && !ART.has(ART.outfit, want) && ART.has("none", want)) ART.outfit = "none";
+  const pose = ART.resolve(ART.outfit, want);
+  $("figure").dataset.outfit = ART.outfit; $("figure").dataset.pose = pose || "";
+  const name = pose && pose + ART.outfits[ART.outfit];
+  for (const [n, img] of Object.entries(ART.have)) img.classList.toggle("on", n === name);
+  ART.shown = name;
+  const tip = ART.nozzle[name] || ART.nozzle[pose];
+  if (tip) { $("nozzleTip").setAttribute("cx", tip[0]); $("nozzleTip").setAttribute("cy", tip[1]); }
+}
+new MutationObserver(renderPose).observe(document.body, { attributes: true, attributeFilter: ["data-mood", "data-type", "class"] });
+new MutationObserver(renderPose).observe($("char"), { attributes: true, attributeFilter: ["class"] });
+// Blinking: only over his calm face, and only if this outfit has a blink image
+(function blinkLoop() {
+  setTimeout(() => {
+    const blink = ART.have["blink" + ART.outfits[ART.outfit]], cur = ART.have[ART.shown];
+    if (blink && cur && $("figure").dataset.pose === "neutral" && !$("char").classList.contains("walking")) {
+      blink.classList.add("blinkframe", "on");
+      setTimeout(() => { blink.classList.remove("on"); setTimeout(() => blink.classList.remove("blinkframe"), 20); }, 140);
+    }
+    blinkLoop();
+  }, 2600 + Math.random() * 3400);
+})();
+Companion.art = ART;
+
+/* ---------------- hair flop ----------------
+   Three loose locks drawn over the notch in his hairline. Their roots hide inside his hair;
+   each swings from its root: in time with his steps, a bounce after a hop, a settle when he stops,
+   and a slow drift while he stands. Positions are in art pixels (896×1200). */
+const HAIR = {
+  locks: [
+    // root x,y · length · resting angle (+ = tip to our left) · width at root · sideways bend of the tip
+    { x: 490, y: 200, len: 100, ang: 12,  w: 40, curl: -26 },
+    { x: 462, y: 214, len: 66,  ang: 24,  w: 26, curl: -16 },
+    { x: 516, y: 210, len: 60,  ang: -10, w: 16, curl: 14 },
+  ],
+  walkShift: { dx: -50, dy: -9, da: 4 },     // in the ¾-turned walk frames his hairline sits further left
+  walkStart: 0, stopAt: -9, hopAt: -9, wasWalking: false, wasHop: false, els: [],
+};
+function hairShapes(L) {
+  const l = L.len, w = L.w, c = L.curl, hw = Math.max(2.6, w * 0.09);
+  // body: rounded, domed root; tapering to a curled point
+  const body = `M ${-w/2} 0 C ${-w/2 - 3} ${l*0.42}, ${c*0.55 - w*0.12} ${l*0.78}, ${c} ${l}
+                C ${c*0.45 + w*0.18} ${l*0.66}, ${w*0.38} ${l*0.36}, ${w/2} 0
+                C ${w*0.5} ${-w*0.55}, ${-w*0.5} ${-w*0.55}, ${-w/2} 0 Z`;
+  // outline down both sides only, so the root melts into his hair
+  const edge = `M ${-w/2} ${l*0.22} C ${-w/2 - 2} ${l*0.5}, ${c*0.55 - w*0.12} ${l*0.78}, ${c} ${l}
+                C ${c*0.45 + w*0.18} ${l*0.66}, ${w*0.38} ${l*0.36}, ${w/2 - 1} ${l*0.22}`;
+  // highlight: a thin leaf, pointed at both ends, finishing well inside the outline
+  const p0 = [-w*0.06, l*0.26], q = [c*0.2 - 2, l*0.5], p2 = [c*0.5, l*0.72];
+  const shine = `M ${p0[0]} ${p0[1]} Q ${q[0] - hw} ${q[1]}, ${p2[0]} ${p2[1]} Q ${q[0] + hw} ${q[1]}, ${p0[0]} ${p0[1]} Z`;
+  return { body, edge, shine };
+}
+(function buildHair() {
+  const g = $("locks"), NS = "http://www.w3.org/2000/svg";
+  HAIR.els = HAIR.locks.map((L) => {
+    const el = document.createElementNS(NS, "g"), sh = hairShapes(L);
+    el.innerHTML = `<path d="${sh.body}" fill="url(#hairGrad)"/>
+      <path d="${sh.edge}" fill="none" stroke="#2a130a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${sh.shine}" fill="#8d5233" opacity=".8"/>`;
+    g.appendChild(el); return el;
+  });
+})();
+function hairFrame() {
+  const t = performance.now() / 1000, c = $("char");
+  if (!document.body.classList.contains("nohair") && ART.outfit !== "helmet") {
+    const walking = c.classList.contains("walking"), hop = c.classList.contains("waving");
+    if (walking && !HAIR.wasWalking) HAIR.walkStart = t;
+    if (!walking && HAIR.wasWalking) HAIR.stopAt = t;
+    if (hop && !HAIR.wasHop) HAIR.hopAt = t;
+    HAIR.wasWalking = walking; HAIR.wasHop = hop;
+    const inWalkFrame = ($("figure").dataset.pose || "").startsWith("walk"), sh = inWalkFrame ? HAIR.walkShift : { dx: 0, dy: 0, da: 0 };
+    const wave = (since, amp, period) => since < 0 ? 0 : amp * Math.exp(-since * 3.2) * Math.sin(since * Math.PI * 2 / period);
+    HAIR.locks.forEach((L, i) => {
+      const lag = i * 0.06;
+      let swing = 2.2 * Math.sin((t - lag) * Math.PI * 2 / 3.2);                  // breathing drift
+      if (walking) swing = 9 * Math.sin((t - HAIR.walkStart - lag) * Math.PI * 2 / 0.56);  // in step with the walk cycle
+      else swing += wave(t - HAIR.stopAt - lag, 10, 0.5) + wave(t - HAIR.hopAt - lag, 14, 0.42);
+      HAIR.els[i].setAttribute("transform", `translate(${L.x + sh.dx} ${L.y + sh.dy}) rotate(${L.ang + sh.da + swing})`);
+    });
+  }
+  requestAnimationFrame(hairFrame);
+}
+requestAnimationFrame(hairFrame);
+// The menu bar's "Hair flop" switch
+Companion.setPrefs = function (prefs) {
+  if (prefs && "hair" in prefs) document.body.classList.toggle("nohair", !prefs.hair);
+  if (prefs && "hidden" in prefs) Companion.setHidden(prefs.hidden);
+};
+
+/* ---------------- hide / show (menu bar "Hide Ash", or the keyboard shortcut) ----------------
+   Hidden: off the screen straight away, any reminder on screen is snoozed (no telling-off),
+   and no new reminders until he's shown again. Nothing else is reset: shift, levels,
+   outfits and settings all stay as they were. The Mac side keeps the timesheet running. */
+const GRACE_MIN = 5;
+Companion.setHidden = function (h) {
+  const s = Companion.state, t = Companion.now(); h = !!h;
+  if (h === s.hidden) return;
+  s.hidden = h;
+  if (h) {
+    s.hiddenGen = (s.hiddenGen || 0) + 1;
+    stopAutoHide(); stopSprayLoop();
+    document.body.classList.remove("spraying", "hoursView");
+    $("bubble").classList.remove("show"); $("menu").classList.remove("open");
+    const c = $("char");
+    c.classList.remove("walking", "moving", "flip", "walkart", "waving"); c.classList.add("idle");
+    c.style.transform = "translateX(270px)";
+    ART.special = null;
+    s.onScreen = false; s.active = null; s.busy = false;
+    document.body.dataset.type = "";
+    signal("hide");
+  } else {
+    // Back on screen: a quiet few minutes, then reminders carry on one at a time (no backlog)
+    s.lastAppearAt = Math.max(s.lastAppearAt, t - (CONFIG.minGapMinutes - GRACE_MIN) * 60000);
+    signal("state");
+  }
+};
+
+/* ---------------- UI ---------------- */
+function setMood(m) { document.body.dataset.mood = m; }
+function setLevel(l) {
+  document.body.dataset.level = l;
+  [...$("lvl").children].forEach((i, n) => i.classList.toggle("on", n <= l));
+}
+
+function renderPrompt(type, level) {
+  const meta = META[type] || META.info;
+  $("tagIcon").textContent = meta.icon; $("tagText").textContent = meta.tag;
+  document.body.dataset.type = type;
+  $("buttons").innerHTML = "";
+  const s = Companion.state, routine = isRoutine(type);
+  $("lvl").style.display = routine ? "" : "none";
+  if (routine) {
+    setLevel(level); setMood(MOOD_BY_LEVEL[level]);
+    const eyes = type === "stretch" && level === 0 && Math.random() < 0.35;      // the occasional screen-break nudge
+    $("text").textContent = pick(eyes ? LINES.stretchEyes : LINES[type][level]);
+    if (type === "water") {
+      startSprayFor(level);
+      addBtn("Drank it ✓", "primary", () => onDone("water"));
+      addBtn("Not now", "secondary", () => onSkip("water"));
+    } else if (type === "stretch") {
+      addBtn("Stretched ✓", "primary", () => onDone("stretch"));
+      addBtn("Not yet (10 min)", "secondary", () => onStretchLater());
+      addBtn("Skip", "secondary", () => onSkip("stretch"));
+    } else {
+      addBtn("Did both ✓", "primary", () => onDone("combo"));
+      addBtn("Just water", "secondary", () => onJustWater());
+      addBtn("Not yet", "secondary", () => onComboLater());
+    }
+    return;
+  }
+  setLevel(0);
+  if (type === "backCheck") {
+    setMood("happy");
+    $("text").textContent = pick(s.onBreak && s.onBreak.kind !== "lunch" ? LINES.backCheckBreak : LINES.backCheckLunch);
+    return backCheckButtons();
+  }
+  if (type === "lunch") {
+    setMood("happy");
+    $("text").textContent = pick(s.sched && s.sched.lunch.prompts > 1 ? LINES.lunchAgain : LINES.lunchPrompt);
+    return lunchButtons();
+  }
+  if (type === "greeting") {
+    setMood("happy"); $("text").textContent = pick(LINES.greeting);
+    addBtn("Start my shift", "primary", () => startShift());
+    addBtn("Not yet", "secondary", () => { outcome("snoozed"); dismiss(pick(LINES.greetNotYet), "happy"); });
+    addBtn("Day off", "secondary", () => { s.greet.done = true; outcome("dismissed"); dismiss(pick(LINES.dayoff), "happy"); });
+    return;
+  }
+  setMood(type === "motivation" ? "happy" : "sassy");
+  $("text").textContent = type === "motivation" ? pick(LINES.motivation) : pick(LINES[type] || [""]);
+  if (type === "summonOn") {
+    setMood("happy");
+    if (s.onBreak) {
+      $("text").textContent = s.onBreak.kind === "lunch" ? `Back from lunch already, or just checking on me?` : `Still on your break. Back already?`;
+      addBtn("↩️ I'm back", "primary", () => backFromBreak());
+      addBtn("I've been back a while", "secondary", () => backSincePicker());
+      addBtn("Not yet", "secondary", () => dismiss(`Take your time.`, "happy"));
+      return;
+    }
+    addBtn("🏁 Clock off", "primary", () => clockOff());
+    if (s.sched && s.sched.lunch.status === "pending") addBtn("🥪 Going to lunch", "secondary", () => goLunch(true));
+    addBtn("📊 My hours", "secondary", () => showHours());
+    addBtn("Just saying hi", "secondary", () => dismiss(pick(LINES.justHi), "love"));
+  } else if (type === "summonOff") {
+    setMood("happy");
+    addBtn("Start my shift", "primary", () => startShift());
+    addBtn("📊 My hours", "secondary", () => showHours());
+    addBtn("Just visiting", "secondary", () => dismiss(pick(LINES.justVisiting), "sad"));
+  } else {
+    const lbl = { motivation: `Thanks, ${A} 💪` }[type] || "OK";
+    addBtn(lbl, "primary", () => {
+      if (type === "motivation") { outcome("completed"); return dismiss(pick(LINES.thanks), "love"); }
+      dismiss(null);
+    });
+  }
+}
+function addBtn(label, cls, fn) {
+  const b = document.createElement("button"); b.className = cls; b.textContent = label;
+  b.addEventListener("click", fn); $("buttons").appendChild(b);
+}
+
+async function walk(toX, flip) {
+  const c = $("char");
+  c.classList.toggle("flip", !!flip);              // flip = walking left, towards the desk
+  const frames = ART.walkFrames();
+  c.classList.toggle("walkart", frames.length > 0); // real walk frames: no waddle, mirror when walking right
+  c.classList.remove("idle"); c.classList.add("walking", "moving");
+  ART.walkIdx = 0; renderPose();
+  const stepper = frames.length ? setInterval(() => { ART.walkIdx++; renderPose(); }, 140) : null;
+  await sleep(30);
+  c.style.transform = `translateX(${toX}px)`;
+  await sleep(2150);
+  if (stepper) clearInterval(stepper);
+  c.classList.remove("walking", "moving", "flip", "walkart"); c.classList.add("idle");
+}
+
+async function show(p) {
+  const s = Companion.state;
+  if (s.hidden) return;                        // switched off: stay away
+  const gen = s.hiddenGen;
+  s.busy = true;
+  const level = p.level || 0;
+  s.active = { type: p.type, level, shownAt: Companion.now(), unsolicited: !!p.unsolicited, workAtShow: s.sched ? s.sched.workMin : 0 };
+  if (isRoutine(p.type)) setMood(MOOD_BY_LEVEL[level]); else setMood("sassy");
+  if (!s.onScreen) {
+    await ART.ready;
+    chooseOutfit(p.type, level);          // helmet on / tucked / none, kept until he leaves
+    signal("show"); await sleep(350);
+    $("char").style.transform = "translateX(270px)";
+    await walk(0, true);          // walking left (towards the desk)
+    if (s.hidden || s.hiddenGen !== gen) return;   // hidden while he was walking in: setHidden already tidied up
+    s.onScreen = true;
+  }
+  renderPrompt(p.type, level);
+  $("bubble").classList.add("show");
+  s.busy = false;
+  if (p.unsolicited) startAutoHide();       // no answer in 40 seconds: he quietly heads off
+}
+
+async function say(text, mood, ms) {
+  setMood(mood); $("buttons").innerHTML = ""; $("lvl").style.display = "none";
+  $("text").textContent = text; await sleep(ms);
+}
+
+async function leave() {
+  const s = Companion.state;
+  stopAutoHide(); stopSprayLoop();
+  $("bubble").classList.remove("show"); $("menu").classList.remove("open");
+  await sleep(250);
+  document.body.classList.remove("hoursView");
+  await walk(270, false);         // toddles off to the right
+  s.onScreen = false; s.active = null; s.busy = false;
+  document.body.dataset.type = "";
+  signal("hide");
+}
+
+async function onDone(type) {                   // "Stretched ✓", "Drank it ✓", "Did both ✓"
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  const a = s.active, lvl = a ? a.level : 0;
+  routineDone(type); outcome("completed");
+  const quick = lvl === 0 && a && Companion.now() - a.shownAt < 20000;
+  if (quick && Math.random() < 0.5) {             // first time of asking, and fast: he's smitten
+    await say(pick(LINES.done.quick), "love", 2800);
+  } else {
+    ART.special = lvl >= 2 ? null : { water: "cheers", stretch: "stretch", combo: "cheers" }[type] || null;
+    $("char").classList.add("waving");
+    await say(lvl >= 2 ? pick(LINES.done.late) : pick(LINES.done[type] || LINES.done.water), "happy", 2600);
+    $("char").classList.remove("waving"); ART.special = null;
+  }
+  await leave();
+}
+
+// "Not yet (10 min)" on a stretch: comes back once in 10 minutes (replaces the pending reminder)
+async function onStretchLater() {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  const sc = s.sched, lvl = s.active ? s.active.level : 0;
+  if (sc) { sc.stretchSnoozeAt = Companion.now() + CONFIG.stretchSnoozeMinutes * 60000; sc.level.stretch = Math.min(3, sc.level.stretch + 1); }
+  outcome("snoozed");
+  await say(LINES.notYet[Math.min(lvl, 3)].replace(/in a few|in TWO minutes/, "in ten minutes"), MOOD_BY_LEVEL[Math.max(1, lvl)], 2400);
+  await leave();
+}
+// Combined visit, "Not yet": the stretch comes back in 10 minutes, the water waits for its next regular time
+async function onComboLater() {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  const sc = s.sched, a = s.active, lvl = a ? a.level : 0;
+  if (sc) {
+    sc.stretchSnoozeAt = Companion.now() + CONFIG.stretchSnoozeMinutes * 60000; sc.level.stretch = Math.min(3, sc.level.stretch + 1);
+    sc.nextWater = (a && a.workAtShow != null ? a.workAtShow : sc.workMin) + CONFIG.waterEvery; sc.level.water = Math.min(3, sc.level.water + 1);
+  }
+  outcome("snoozed");
+  await say(LINES.notYet[Math.min(lvl, 3)].replace(/in a few|in TWO minutes/, "in ten minutes"), MOOD_BY_LEVEL[Math.max(1, lvl)], 2400);
+  await leave();
+}
+// Combined visit, "Just water": water done, the stretch comes back in 10 minutes
+async function onJustWater() {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  routineDone("water");
+  if (s.sched) s.sched.stretchSnoozeAt = Companion.now() + CONFIG.stretchSnoozeMinutes * 60000;
+  outcome("completed");
+  ART.special = "cheers"; $("char").classList.add("waving");
+  await say(pick(LINES.done.water) + " Stretch in ten, though.", "happy", 2600);
+  $("char").classList.remove("waving"); ART.special = null;
+  await leave();
+}
+// "Skip" / "Not now": not done, no snooze; the next regular one will be a bit grumpier
+async function onSkip(type) {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  const lvl = s.active ? s.active.level : 0;
+  routineSkipped(type, s.active); outcome("dismissed");
+  if (type === "water" && lvl >= 1) {             // he still gets his moment with the hose
+    stopSprayLoop();
+    await say(pick([`Right. You leave me no choice.`, `Not now? NOT NOW? Stand back.`, `Hydration by force it is, then.`]), MOOD_BY_LEVEL[Math.max(2, lvl)], 900);
+    await spray(2200);
+  }
+  await say(pick(type === "water" ? LINES.waterNotNow : LINES.skip), MOOD_BY_LEVEL[Math.max(1, lvl)], 2200);
+  await leave();
+}
+
+async function dismiss(farewell, mood = "happy") {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  if (farewell) await say(farewell, mood, mood === "happy" ? 1600 : 2400);
+  await leave();
+}
+
+/* menu (the ⋯ in his speech bubble) */
+$("menuBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const s = Companion.state, on = onShift();
+  const show = { lunch: on && !s.onBreak && !(s.sched && s.sched.lunch.status !== "pending"), break: on && !s.onBreak, call: on && !s.onBreak, dayoff: on };
+  $("menu").querySelectorAll("button").forEach((b) => { if (b.dataset.act in show) b.hidden = !show[b.dataset.act]; });
+  $("menu").classList.toggle("open");
+});
+document.addEventListener("click", () => $("menu").classList.remove("open"));
+$("menu").addEventListener("click", async (e) => {
+  const act = e.target.closest("button")?.dataset.act; if (!act) return;
+  const s = Companion.state;
+  $("menu").classList.remove("open"); stopAutoHide();
+  if (s.active) s.active.engaged = true;
+  if (act === "quit") { s.busy = true; await say(pick(LINES.quit), "sad", 2200); $("bubble").classList.remove("show"); signal("quit"); return; }
+  if (act === "hours") return showHours();
+  if (act === "dayoff") return clockOff();
+  if (act === "lunch") return goLunch(true);
+  if (act === "break") return startBreak("break", true);
+  if (act === "call") {
+    s.busy = true; s.pausedUntil = Companion.now() + 30 * 60000; s.pauseKind = "call"; signal("state");
+    await say(pick(LINES.call), "talk", 2200); return leave();
+  }
+});
+
+/* clocking on and off: only ever when you say so. Ash never leaves before you do. */
+async function clockOff() {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  const t = Companion.now();
+  s.shift = "off"; s.pausedUntil = 0; s.pauseKind = ""; s.onBreak = null;
+  s.sched = null;                                   // every pending reminder and snooze is cancelled
+  if (!s.shiftStartedAt) s.shiftStartedAt = t;
+  s.shiftEndedAt = t; signal("state");
+  $("char").classList.add("waving");
+  await say(todayReport(t) + pick(LINES.endOfDay), "happy", 5200);
+  $("char").classList.remove("waving");
+  await leave();
+}
+async function startShift() {
+  const s = Companion.state; s.busy = true; stopAutoHide();
+  const t = Companion.now();
+  const again = !!s.shiftEndedAt;
+  s.shift = "on"; s.pausedUntil = 0; s.pauseKind = ""; s.onBreak = null; s.greet.done = true;
+  if (!s.shiftStartedAt) s.shiftStartedAt = t;
+  s.shiftEndedAt = 0;
+  s.sched = newSched(t, 0);                         // a fresh plan from right now, whatever the time
+  signal("state");
+  await say(again ? `Back on shift? Fine, helmet's going back on. Hydrate.` : pick(LINES.shiftStart).replace("{T}", clock(t)), "happy", 2800);
+  await leave();
+}
+/* ---------------- menu bar commands (from Ash's icon in the Mac menu bar) ---------------- */
+const clock = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+async function appear() {                    // make sure he's on screen and free to talk
+  const s = Companion.state;
+  for (let i = 0; i < 60 && s.busy; i++) await sleep(100);
+  if (!s.onScreen) await show({ type: "info" });
+  s.busy = true; stopAutoHide();
+}
+function pauseFor(min, kind) {
+  const s = Companion.state, t = Companion.now();
+  s.pausedUntil = t + min * 60000; s.pauseKind = kind;
+  signal("state");
+}
+Companion.command = async function (act) {
+  const s = Companion.state;
+  if (s.hidden && act !== "quit") return;      // the Mac side shows him first for anything that needs him
+  if (act === "summon") return Companion.summon();
+  if (act === "away") {                     // send him off right now, no telling-off (not counted as done)
+    if (!s.onScreen) return;
+    for (let i = 0; i < 60 && s.busy; i++) await sleep(100);
+    s.busy = true; stopAutoHide();
+    const a = s.active;
+    if (a && a.unsolicited) {
+      outcome("dismissed");
+      if (isRoutine(a.type)) routineSkipped(a.type, a);
+      else if (a.type === "lunch" && s.sched) { s.sched.lunch.dueAt = Companion.now() + CONFIG.lunchFollowUpMinutes * 60000; s.sched.lunch.chosen = false; }
+    }
+    await say(pick(LINES.away), "sad", 1500);
+    return leave();
+  }
+  if (act === "lunch") { if (!onShift() || s.onBreak) return; await appear(); return goLunch(true); }
+  if (act === "break") { if (!onShift() || s.onBreak) return; await appear(); return startBreak("break", true); }
+  if (act === "call")  { pauseFor(30, "call");  await appear(); await say(pick(LINES.call), "talk", 2200); return leave(); }
+  if (act === "back")  { await appear(); return backFromBreak(); }
+  if (act === "clockoff") { await appear(); return clockOff(); }
+  if (act === "start")    { await appear(); return startShift(); }
+  if (act === "hours")    { await appear(); s.busy = false; return showHours(); }
+  if (act === "quit") {
+    if (s.onScreen) { s.busy = true; await say(pick(LINES.quit), "sad", 2200); $("bubble").classList.remove("show"); }
+    signal("quit");
+  }
+};
+
+// Called when you double-click Ash, choose "Call Ash over", or open Ash.app while he's running.
+// Manual visits never count towards his unsolicited limit.
+Companion.summon = function () {
+  const s = Companion.state;
+  if (s.onScreen || s.busy) return;
+  const d = new Date(Companion.now());
+  if (s.dayKey !== dayKeyOf(d)) tick();
+  show({ type: onShift() ? "summonOn" : "summonOff" });
+};
+
+/* ---------------- the firehose ---------------- */
+const SVGNS = "http://www.w3.org/2000/svg";
+let sprayTimer = null;
+function spray(ms = 1600) {
+  const sp = $("spray");
+  document.body.classList.add("spraying");
+  const tip = $("nozzleTip").getBoundingClientRect();
+  const x0 = tip.left + tip.width / 2, y0 = tip.top + tip.height / 2;
+  const br = $("bubble").getBoundingClientRect();
+  const visible = $("bubble").classList.contains("show");
+  const x1 = visible ? br.left + br.width * (0.12 + Math.random() * 0.35) : 40;
+  const y1 = visible ? br.top + br.height * (0.45 + Math.random() * 0.4) : 160;
+  const cx = x0 - 120, cy = y0 - 40;          // leaves the nozzle heading left, away from his face
+  const d = `M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}`;
+  const mk = (cls) => { const p = document.createElementNS(SVGNS, "path"); p.setAttribute("d", d); p.setAttribute("class", cls); sp.appendChild(p); return p; };
+  const stream = mk("stream"), core = mk("core");
+  const len = stream.getTotalLength();
+  for (const p of [stream, core]) p.animate([{ strokeDasharray: `0 ${len}` }, { strokeDasharray: getComputedStyle(p).strokeDasharray }], { duration: 160, fill: "none" });
+  if (visible) $("bubble").classList.add("soaked");
+  // splash droplets where it hits
+  let elapsed = 0;
+  const burst = setInterval(() => {
+    elapsed += 90;
+    for (let i = 0; i < 4; i++) {
+      const c = document.createElementNS(SVGNS, "circle");
+      c.setAttribute("class", "drop"); c.setAttribute("cx", x1); c.setAttribute("cy", y1); c.setAttribute("r", 2 + Math.random() * 3);
+      sp.appendChild(c);
+      const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 60;
+      c.animate([{ transform: "translate(0,0)", opacity: 1 },
+                 { transform: `translate(${Math.cos(a) * v}px, ${Math.sin(a) * v * 0.6 + 70}px)`, opacity: 0 }],
+                { duration: 700 + Math.random() * 300, easing: "cubic-bezier(.2,.6,.4,1)" }).onfinish = () => c.remove();
+    }
+    if (visible && Math.random() < 0.5) {
+      const dr = document.createElement("div"); dr.className = "drip";
+      dr.style.left = (br.left + 14 + Math.random() * (br.width - 28)) + "px"; dr.style.top = (br.bottom - 6) + "px";
+      $("stage").appendChild(dr);
+      dr.animate([{ transform: "translateY(0)", opacity: .95 }, { transform: `translateY(${80 + Math.random() * 120}px)`, opacity: 0 }],
+                 { duration: 900 + Math.random() * 500, easing: "ease-in" }).onfinish = () => dr.remove();
+    }
+    if (elapsed >= ms) clearInterval(burst);
+  }, 90);
+  return sleep(ms).then(() => {
+    stream.remove(); core.remove();
+    $("bubble").classList.remove("soaked");
+    document.body.classList.remove("spraying");
+  });
+}
+function stopSprayLoop() { if (sprayTimer) { clearInterval(sprayTimer); sprayTimer = null; } }
+function startSprayFor(level) {
+  stopSprayLoop();
+  if (level < 2) return;
+  setTimeout(() => { const a = Companion.state.active; if (a && a.type === "water" && a.level >= 2 && !Companion.state.busy) spray(level >= 3 ? 2000 : 1300); }, 900);
+  if (level >= 3) sprayTimer = setInterval(() => {
+    const a = Companion.state.active;
+    if (!a || a.type !== "water" || a.level < 3) return stopSprayLoop();
+    if (!Companion.state.busy) spray(1800);
+  }, 7000);
+}
+Companion.spray = spray;
+
+/* ---------------- timesheet ---------------- */
+const TARGET_MIN = 8 * 60;
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmtDur = (min) => { min = Math.round(Math.abs(min)); return Math.floor(min / 60) + "h " + String(min % 60).padStart(2, "0") + "m"; };
+const fmtTime = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+
+// The Mac side sends the timesheet every few seconds
+Companion.gotHours = false;
+Companion.hours = null;
+Companion.setHours = function (data) {
+  const s = Companion.state, first = !Companion.gotHours;
+  Companion.hours = data; Companion.gotHours = true;
+  // After a restart, pick up today where you left it: shift, lunch, breaks, reminder plan and counts
+  if (first && data && data.today && data.todayKey === dayKeyOf2(Companion.now())) {
+    const t = Companion.now(), today = data.today, notes = today.ash || {};
+    if (s.dayKey !== dayKeyOf(new Date(t))) newDay(dayKeyOf(new Date(t)));
+    if (notes.counts) s.counts = Object.assign(newCounts(), notes.counts);
+    if (notes.greet) s.greet = Object.assign({ tries: 0, nextAt: 0, done: false }, notes.greet);
+    if (notes.lunch === "taken" || notes.lunch === "on") s.lunchTakenDay = s.dayKey;
+    if (today.clockOn && !today.clockOff) {
+      s.shift = "on"; s.shiftStartedAt = today.clockOn; s.greet.done = true;
+      const worked = (today.activeSec || 0) / 60;
+      s.sched = newSched(t, worked);
+      if (notes.sched) Object.assign(s.sched, notes.sched);
+      s.sched.workMin = worked;
+      const open = (today.breaks || []).find((b) => !b.end);
+      if (open) s.onBreak = { kind: open.kind, start: open.start };
+    } else if (today.clockOff) {
+      s.shift = "off"; s.shiftStartedAt = today.clockOn; s.shiftEndedAt = today.clockOff;
+    }
+    if (s.shiftStartedAt) signal("state");   // let the Mac side carry on counting
+  }
+};
+function dayKeyOf2(ms) { const d = new Date(ms); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function todaySummary() {
+  const h = Companion.hours;
+  return h && h.summaries ? h.summaries.find((x) => x.date === h.todayKey) : null;
+}
+
+function todayReport(now) {
+  const h = Companion.hours, today = h && h.today, s = Companion.state;
+  const start = (today && today.clockOn) || s.shiftStartedAt;
+  if (!start) return "";
+  const sum = todaySummary(), len = (now - start) / 60000, diff = len - TARGET_MIN;
+  const active = sum ? sum.activeMin : today ? today.activeSec / 60 : null;
+  const lunch = sum ? sum.lunchMin : 0;
+  let line = `Today: ${fmtDur(len)} on shift` + (active != null ? `, ${fmtDur(active)} actually working` : "") +
+             (lunch >= 1 ? `, ${fmtDur(lunch)} for lunch` : "") + ". ";
+  if (!isWorkDay(new Date(now))) line += `Weekend shift, so I've filed it separately. `;
+  else if (diff > 15) line += `That's ${fmtDur(diff)} over. I'm noting it. `;
+  else if (len >= 7 * 60) line += pick([`Solid day's work. Proud of you.`, `A proper day's graft. Now switch off.`, `That's a full day. Go and be a person.`]) + " ";
+  else if (len >= 5 * 60) line += `${fmtDur(-diff)} under 8 hours. A lighter day, and that's allowed. `;
+  else line += `Short one today. Good for you. `;
+  return line;
+}
+
+// "Ash today: 9 visits · …" so you can see whether the frequency feels right
+function activityLine() {
+  const c = Companion.state.counts; if (!c || !c.unsolicited) return "";
+  const bits = [];
+  if (c.stretch + c.combo) bits.push(`stretch ${c.stretch + c.combo}`);
+  if (c.water + c.combo) bits.push(`water ${c.water + c.combo}`);
+  if (c.pep) bits.push(`pep talk ${c.pep}`);
+  if (c.lunch) bits.push(`lunch ${c.lunch}`);
+  if (c.greeting) bits.push(`clock-in ${c.greeting}`);
+  if (c.backCheck) bits.push(`back-yet ${c.backCheck}`);
+  const res = [];
+  if (c.completed) res.push(`${c.completed} done`); if (c.snoozed) res.push(`${c.snoozed} snoozed`);
+  if (c.dismissed) res.push(`${c.dismissed} skipped`); if (c.ignored) res.push(`${c.ignored} unanswered`);
+  return `<div class="activity"><b>Ash today:</b> ${c.unsolicited} visit${c.unsolicited === 1 ? "" : "s"}` +
+         (c.combo ? ` (${c.combo} combined)` : "") + ` · ${bits.join(" · ")}` + (res.length ? `<br>${res.join(" · ")}` : "") + `</div>`;
+}
+
+function showHours() {
+  const s = Companion.state;
+  const go = () => {
+    document.body.classList.add("hoursView");
+    $("tagIcon").textContent = "📊"; $("tagText").textContent = "Your hours";
+    $("lvl").style.display = "none"; setMood("sassy");
+    const list = (Companion.hours && Companion.hours.summaries) || [];
+    const now = Companion.now();
+    if (!list.length) {
+      $("text").textContent = inApp ? `No shifts logged yet. Clock in, clock out, and I'll keep score.` : `Your timesheet appears here when I'm running as the Mac app.`;
+      $("hours").innerHTML = activityLine();
+    } else {
+      const lenOf = (d) => d.inProgress ? (now - d.start) / 60000 : d.lengthMin;
+      const rows = list.slice(-5).reverse().map((d) => {
+        const [y, m, dd] = d.date.split("-").map(Number), dt = new Date(y, m - 1, dd);
+        const len = lenOf(d), diff = len - TARGET_MIN, cls = d.weekend ? "" : diff > 15 ? "over" : diff < -15 ? "under" : "";
+        const end = d.inProgress ? "now" : fmtTime(d.end) + (d.clockedOff ? "" : "*");
+        const short = (x) => x < 60 ? Math.round(x) + "m" : fmtDur(x);
+        const extra = d.v2 ? `<tr class="sub"><td colspan="4">${d.weekend ? "Weekend · " : ""}${fmtDur(d.activeMin)} active` +
+          (d.lunchMin >= 1 ? ` · ${short(d.lunchMin)} lunch` : "") + (d.otherInactiveMin >= 1 ? ` · ${short(d.otherInactiveMin)} breaks/asleep` : "") + `</td></tr>` : "";
+        return `<tr><td>${DAYS[dt.getDay()]} ${dd} ${MONTHS[m - 1]}</td><td class="dim">${fmtTime(d.start)}–${end}</td>` +
+               `<td class="r ${cls}">${fmtDur(len)}</td><td class="r dim">${d.v2 ? "" : fmtDur(d.activeMin) + " active"}</td></tr>` + extra;
+      }).join("");
+      // this week (Mon–Sun): weekdays against 8h a day; weekend work shown on its own
+      const today = new Date(now), monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7)).getTime();
+      const week = list.filter((d) => d.start >= monday), wk = week.filter((d) => !d.weekend), we = week.filter((d) => d.weekend);
+      const sum = (arr, f) => arr.reduce((a, d) => a + f(d), 0);
+      const wkLen = sum(wk, lenOf), wkActive = sum(wk, (d) => d.activeMin), wd = wkLen - wk.length * TARGET_MIN;
+      $("text").textContent = `Here's the damage.`;
+      const forgot = list.slice(-5).some((d) => !d.clockedOff && !d.inProgress);
+      // this week's totals first (always in view), then the last few days, which scroll if there isn't room
+      $("hours").innerHTML =
+        `<div class="total first">Mon–Fri this week: ${fmtDur(wkLen)} on shift · ${fmtDur(wkActive)} active · ` +
+        `<span class="${wd > 15 ? "over" : wd < -15 ? "under" : ""}">${fmtDur(Math.abs(wd))} ${wd >= 0 ? "over" : "under"} ${wk.length * 8}h</span></div>` +
+        (we.length ? `<div class="weekend">Weekend work (kept separate): ${fmtDur(sum(we, lenOf))} on shift · ${fmtDur(sum(we, (d) => d.activeMin))} active</div>` : "") +
+        activityLine() +
+        `<table class="days">${rows}</table>` +
+        (forgot ? `<div class="foot">* You forgot to clock off, so I used your last activity.</div>` : "");
+    }
+    $("buttons").innerHTML = "";
+    if (inApp) addBtn("Open spreadsheet", "secondary", () => signal("openlog"));
+    addBtn("Close", "primary", () => { document.body.classList.remove("hoursView"); dismiss(null); });
+    $("bubble").classList.add("show");
+  };
+  if (!s.onScreen) { show({ type: "info" }).then(go); } else go();
+  s.active = s.active || { type: "info", level: 0, shownAt: Companion.now() };
+  s.active.type = "hours";
+}
+Companion.showHours = showHours;
+
+/* ---------------- start ---------------- */
+setInterval(tick, 15000);
+setTimeout(tick, 800);
+// demo: open companion.html?demo in a browser to see Ash straight away
+if (/demo/.test(location.search)) setTimeout(() => show({ type: "water", level: 0 }), 300);
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>idle</title>
+<!-- Ash's Corner: Ash and Ember off duty, on a lavender glass perch.
+     Phase 1: the Glass Perch scene only. See SCENES below for how the Cosy Room etc. will slot in. -->
+<script src="corner/layout.js"></script>
+<style>
+  :root {
+    --lav: 196, 176, 255;          /* lavender */
+    --lav-deep: 132, 104, 230;
+    --glow: 170, 140, 255;
+  }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  body { width: 100vw; height: 100vh; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; -webkit-user-select: none; user-select: none; cursor: default; }
+  #stage { position: absolute; left: 0; top: 0; }
+
+  /* ---------- the perch ---------- */
+  .perch { position: absolute; opacity: 0; }
+  .perch .glass {
+    position: absolute; inset: 0; border-radius: var(--r);
+    /* the Mac draws real desktop blur behind this shape; this is the lavender tint and the light on top */
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.22) 13px, rgba(var(--lav),.22) 14px, rgba(var(--lav),.30) 60%, rgba(var(--lav-deep),.34) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.85),            /* bright top edge */
+      inset 0 -1px 0 rgba(255,255,255,.25),
+      inset 0 0 0 1px rgba(255,255,255,.28),
+      0 10px 22px -6px rgba(var(--glow),.55),         /* the soft purple glow underneath */
+      0 2px 6px rgba(70,40,140,.18);
+  }
+  body.preview .perch .glass { -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); }
+  /* the seat: a slightly lighter top surface, then the front face where his legs hang */
+  .perch .top { position: absolute; left: 6px; right: 6px; top: 2px; height: calc(var(--top) - 2px); border-radius: var(--r) var(--r) 40% 40% / var(--r) var(--r) 60% 60%;
+    background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.30));
+    box-shadow: inset 0 -1px 0 rgba(255,255,255,.6), 0 2px 3px -1px rgba(90,60,170,.25); }
+  .perch .edge { position: absolute; left: 8px; right: 8px; top: var(--top); height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); }
+  .perch .shine { position: absolute; left: 14%; width: 22%; top: calc(var(--top) + 5px); bottom: 7px; border-radius: 8px;
+    background: linear-gradient(115deg, rgba(255,255,255,.28), rgba(255,255,255,0) 70%); }
+  .floorglow { position: absolute; height: 18px; border-radius: 50%; background: radial-gradient(ellipse, rgba(var(--glow),.45), rgba(var(--glow),0) 70%); opacity: 0; filter: blur(2px); }
+
+  /* ---------- controls on the front edge (Interactive Mode) ---------- */
+  .controls { position: absolute; display: flex; gap: 5px; align-items: center; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  body.interactive .controls { opacity: 1; pointer-events: auto; }
+  .controls button {
+    width: 22px; height: 22px; border-radius: 50%; border: 0; padding: 0; font-size: 11.5px; line-height: 22px; cursor: pointer;
+    background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(var(--lav),.55));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 3px rgba(70,40,140,.35);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .controls button:hover { transform: translateY(-1px) scale(1.08); box-shadow: inset 0 1px 0 #fff, 0 3px 8px rgba(var(--lav-deep),.5); }
+  .controls button:active { transform: scale(.94); }
+  .tip { position: absolute; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; color: #3b2a72; white-space: nowrap;
+    background: rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(70,40,140,.25); opacity: 0; transform: translateY(3px); transition: .15s ease; pointer-events: none; }
+  .tip.on { opacity: 1; transform: none; }
+
+  /* ---------- Ash and Ember ---------- */
+  .who { position: absolute; opacity: 0; pointer-events: none; }
+  .who .sway { position: absolute; inset: 0; transform-origin: 50% var(--seat); }
+  .who .breathe { position: absolute; inset: 0; transform-origin: 50% var(--seat); }
+  .who img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .who img.frame { opacity: 0; }                     /* extra frames (blink, petting) when they exist */
+  .who img.frame.on { opacity: 1; }
+
+  /* gentle life: a slow breath from the seat (under 1%), and a very slow, tiny sway */
+  body.alive .who .breathe { animation: breathe 4.6s ease-in-out infinite; }
+  body.alive .who .sway { animation: sway 13s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: translateY(0) scaleY(1); } 45% { transform: translateY(-.6px) scaleY(1.007); } }
+  @keyframes sway { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(.45deg); } 70% { transform: rotate(-.35deg); } }
+
+  /* settling in when the Corner appears: perch glows up, then he drops gently into his seat */
+  body.arriving .perch { animation: perchIn .5s ease-out forwards; }
+  body.arriving .floorglow { animation: fadeIn .8s ease-out .1s forwards; }
+  body.arriving .who { animation: settle 1.05s cubic-bezier(.22,.9,.3,1.18) .22s forwards; }
+  body.here .perch, body.here .who, body.here .floorglow { opacity: 1; }
+  body.leaving .perch, body.leaving .who, body.leaving .floorglow { opacity: 0; transition: opacity .3s ease; }
+  @keyframes perchIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes settle { 0% { opacity: 0; transform: translateY(-16px); } 35% { opacity: 1; } 70% { transform: translateY(1.5px); } 100% { opacity: 1; transform: translateY(0); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    body.alive .who .breathe, body.alive .who .sway { animation: none; }
+    body.arriving .who { animation-duration: .01s; }
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+"use strict";
+/* ================================================================
+   SCENES: everything the Corner can show. Phase 1 has one scene, the Glass Perch.
+   Later scenes (Cosy Room, sofa, sleeping, outfits, snacks, Ember on her own…) are added here
+   as new entries: a stage builder, a character state with its frames, and any props.
+   ================================================================ */
+const L = window.CORNER_LAYOUT;
+const SCENES = {
+  perch: {
+    stage: buildPerch,
+    character: {
+      state: "seated",
+      base: L.character.src,
+      // Optional extra frames: list them here once the art exists (same canvas, one small change each)
+      // and the animator below uses them. Phase 1: none, so only breathing and the sway.
+      frames: { blink: [], pet: [] },
+    },
+  },
+  // room:     { stage: buildRoom, character: {...} },        // Phase 2+
+  // sleeping: { stage: buildRoom, character: { state: "asleep", ... } },
+};
+const native = /[?&]native=1/.test(location.search);
+if (!native) document.body.classList.add("preview");
+
+const Corner = window.Corner = {
+  scene: null, controls: false, seq: 0,
+  signal(kind) { document.title = kind + "|" + (++this.seq); },
+};
+
+function el(tag, cls, parent, style) {
+  const e = document.createElement(tag); if (cls) e.className = cls;
+  if (style) Object.assign(e.style, style); if (parent) parent.appendChild(e); return e;
+}
+const px = (n) => n + "px";
+
+function buildPerch(stage) {
+  const p = L.perch, c = L.character;
+  const glow = el("div", "floorglow", stage, { left: px(p.x + 18), width: px(p.w - 36), top: px(p.y + p.h - 2) });
+  const perch = el("div", "perch", stage, { left: px(p.x), top: px(p.y), width: px(p.w), height: px(p.h) });
+  perch.style.setProperty("--r", px(p.radius));
+  perch.style.setProperty("--top", px(p.faceTop - p.y));
+  el("div", "glass", perch); el("div", "top", perch); el("div", "edge", perch); el("div", "shine", perch);
+  // controls sit on the front face, either side of his legs
+  const faceMid = (p.faceTop + p.y + p.h) / 2 - 11;
+  const left = el("div", "controls", stage, { left: px(p.x + 10), top: px(faceMid) });
+  const right = el("div", "controls", stage, { right: px(L.window.w - p.x - p.w + 10), top: px(faceMid) });
+  const tip = el("div", "tip", stage);
+  for (const [box, list] of [[left, L.controls.left], [right, L.controls.right]]) for (const b of list) {
+    const btn = el("button", "", box); btn.textContent = b.icon; btn.dataset.act = b.act; btn.setAttribute("aria-label", b.label);
+    btn.addEventListener("mouseenter", () => {
+      tip.textContent = b.label; tip.classList.add("on");
+      const r = btn.getBoundingClientRect();
+      tip.style.top = px(r.bottom + 6);
+      tip.style.left = px(Math.max(4, Math.min(L.window.w - tip.offsetWidth - 4, r.left + r.width / 2 - tip.offsetWidth / 2)));
+    });
+    btn.addEventListener("mouseleave", () => tip.classList.remove("on"));
+    btn.addEventListener("click", (e) => { e.stopPropagation(); tip.classList.remove("on"); Corner.signal("act:" + b.act); });
+  }
+  // Ash and Ember
+  const who = el("div", "who", stage, { left: px(c.x), top: px(c.y), width: px(c.w), height: px(c.h) });
+  who.style.setProperty("--seat", px(c.seatY - c.y));
+  const sway = el("div", "sway", who), breathe = el("div", "breathe", sway);
+  const img = el("img", "", breathe); img.alt = "Ash, off duty, with Ember asleep in his lap"; img.draggable = false;
+  img.src = SCENES.perch.character.base;
+  return { who, breathe };
+}
+
+/* Optional frame animation (blink, petting): only runs when frames are listed in SCENES */
+function startFrames(scene, parts) {
+  const fr = scene.character.frames || {};
+  const add = (src) => { const i = el("img", "frame", parts.breathe); i.src = src; i.draggable = false; return i; };
+  if (fr.blink && fr.blink.length) {
+    const imgs = fr.blink.map(add);
+    const blink = () => {
+      imgs.forEach((im, k) => setTimeout(() => im.classList.add("on"), k * 60));
+      setTimeout(() => imgs.forEach((im) => im.classList.remove("on")), 60 * imgs.length + 110);
+      setTimeout(blink, 3500 + Math.random() * 4500);
+    };
+    setTimeout(blink, 2500);
+  }
+  if (fr.pet && fr.pet.length) {
+    const imgs = fr.pet.map(add);
+    const pet = () => {
+      let k = 0;
+      const step = () => { imgs.forEach((im, j) => im.classList.toggle("on", j === k)); k++; if (k <= imgs.length) setTimeout(step, 450); };
+      step();
+      setTimeout(pet, 20000 + Math.random() * 25000);
+    };
+    setTimeout(pet, 9000);
+  }
+}
+
+function load(name) {
+  const stage = document.getElementById("stage");
+  stage.innerHTML = ""; stage.style.width = px(L.window.w); stage.style.height = px(L.window.h);
+  const scene = SCENES[name]; Corner.scene = name;
+  const parts = scene.stage(stage);
+  startFrames(scene, parts);
+}
+
+/* ---------- called by the Mac side ---------- */
+Corner.appear = function () {
+  const b = document.body;
+  b.classList.remove("leaving", "here", "alive"); void b.offsetWidth;
+  b.classList.add("arriving");
+  setTimeout(() => { b.classList.remove("arriving"); b.classList.add("here", "alive"); }, 1400);
+};
+Corner.leave = function () { document.body.classList.add("leaving"); document.body.classList.remove("alive"); };
+Corner.setControls = function (on) { Corner.controls = !!on; document.body.classList.toggle("interactive", !!on); };
+
+/* Press on Ash or the perch to move the Corner: the Mac side follows the mouse until you let go */
+document.addEventListener("mousedown", (e) => {
+  if (e.button !== 0 || e.target.closest("button")) return;
+  Corner.signal("drag");
+});
+
+load("perch");
+if (!native) { Corner.appear(); Corner.setControls(/controls/.test(location.search)); }
+</script>
+</body>
+</html>

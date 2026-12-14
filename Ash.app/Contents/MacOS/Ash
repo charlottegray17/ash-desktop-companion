@@ -1,0 +1,20 @@
+#!/bin/bash
+# Launches Ash, your desktop companion, in the background (so macOS never sees him as "not responding").
+# If he's already running, calls him over instead.
+DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
+LOG="$HOME/Library/Logs/Ash.log"
+# Ash's folder is whichever folder Ash.app sits in, so it can be moved or renamed
+APPDIR="$(cd "$(dirname "$0")/../../.." && pwd)"
+case "$APPDIR" in */Applications) ;; *) LOG="$APPDIR/Ash-log.txt" ;; esac
+SUMMON="/tmp/ash-summon-$USER"
+echo "--- $(date) launching from $DIR" >> "$LOG"
+if pgrep -f "Resources/companion.js" >/dev/null 2>&1; then
+  touch "$SUMMON"
+  sleep 3
+  if [ ! -e "$SUMMON" ]; then echo "summoned the running Ash" >> "$LOG"; exit 0; fi
+  echo "old copy not responding; restarting it" >> "$LOG"
+  pkill -f "Resources/companion.js"; rm -f "$SUMMON"; sleep 1
+fi
+nohup /usr/bin/osascript -l JavaScript "$DIR/companion.js" "$DIR/companion.html" >> "$LOG" 2>&1 < /dev/null &
+disown
+exit 0
