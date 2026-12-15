@@ -144,6 +144,14 @@ body[data-level="3"] #text { font-weight: 750; color: #8E120E; }
 }
 #figure img.on { opacity: 1; }
 #figure img.blinkframe { transition: none; z-index: 2; }
+/* reading together: a small moon button by his head instead of the speech bubble */
+#nightBtn {
+  position: absolute; top: 40px; right: 6px; z-index: 8; width: 38px; height: 38px; border-radius: 50%;
+  border: 0; background: #fff; box-shadow: 0 3px 12px rgba(20,30,60,.22); font-size: 19px; line-height: 38px; text-align: center;
+  cursor: pointer; padding: 0; opacity: 0; transform: scale(.6); transition: opacity .25s ease, transform .25s ease; pointer-events: none;
+}
+#nightBtn.show { opacity: 1; transform: none; pointer-events: auto; }
+#nightBtn:hover { transform: scale(1.08); }
 #fx { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 
 /* walking: bob + a little waddle (there are no walk frames yet) */
@@ -233,6 +241,7 @@ body[data-mood="furious"] #figure[data-outfit="helmet"] #siren { display: inline
 
   <svg id="spray"></svg>
   <div id="char" class="idle" aria-label="Ash the firefighter">
+    <button id="nightBtn" title="Goodnight, you two" aria-label="Goodnight">🌙</button>
     <div id="shadow"></div>
     <div id="body-bob">
       <div id="figure" data-outfit="tucked">
@@ -1532,7 +1541,7 @@ async function say(text, mood, ms) {
 async function leave() {
   const s = Companion.state;
   stopAutoHide(); stopSprayLoop();
-  $("bubble").classList.remove("show"); $("menu").classList.remove("open");
+  $("bubble").classList.remove("show"); $("menu").classList.remove("open"); $("nightBtn").classList.remove("show");
   await sleep(250);
   document.body.classList.remove("hoursView");
   await walk(270, false);         // toddles off to the right
@@ -1799,6 +1808,23 @@ function pickPep() {
 function isValentines() { return ymd(Companion.now()).slice(5) === "02-14"; }
 // Special days: a balloon cluster on your birthday, the heart balloon on Valentine's Day
 function specialBalloon() { return isMyBirthday() ? "bday" : isValentines() ? "heart" : null; }
+// Reading together: after a moment the bubble tucks away and a little moon waits by his head
+function settleIn(ms) {
+  const s = Companion.state, me = s.active;
+  if (me) me.engaged = true;
+  stopAutoHide();
+  setTimeout(() => {
+    if (s.active !== me || !s.onScreen || s.busy) return;
+    $("bubble").classList.remove("show"); $("nightBtn").classList.add("show");
+  }, ms);
+}
+async function goodnight() {
+  const s = Companion.state; if (s.busy) return;
+  s.busy = true; $("nightBtn").classList.remove("show"); $("bubble").classList.add("show");
+  await say(pick([`Night night. Sleep well.`, `Sweet dreams. Ember says goodnight too.`, `Goodnight. Don't read till 3am.`]), "sleepy", 2200);
+  await leave();
+}
+$("nightBtn").addEventListener("click", (e) => { e.stopPropagation(); goodnight(); });
 // "Read with Ash & Ember": he sits down with his book and Ember until you say goodnight
 async function readTime() {
   const s = Companion.state;
@@ -1847,7 +1873,8 @@ function renderEvening(type) {
   }
   if (type === "readHang") {                 // reading together: stays until you say goodnight
     setMood("happy"); text(T("readHang"));
-    addBtn("Goodnight, you two 🌙", "primary", async () => { s.busy = true; await say(pick([`Night night. Sleep well.`, `Sweet dreams. Ember says goodnight too.`, `Goodnight. Don't read till 3am.`]), "sleepy", 2000); await leave(); });
+    addBtn("Goodnight, you two 🌙", "primary", () => goodnight());
+    settleIn(4500);
     return true;
   }
   if (type === "emberHang") {                // you asked for them: they stay until you say bye
@@ -1886,7 +1913,13 @@ function renderEvening(type) {
   }
   if (type === "windDown") {
     setMood("sleepy"); text(T("windDown"));
-    addBtn("Winding down 📖", "primary", done("windDown", T("windDownYes"), "love"));
+    addBtn("Winding down 📖", "primary", () => {      // he stays and reads with you
+      eveDone("windDown"); outcome("completed"); stopAutoHide();
+      if (s.active) s.active.engaged = true;
+      text(T("windDownYes")); $("buttons").innerHTML = "";
+      addBtn("Goodnight, you two 🌙", "primary", () => goodnight());
+      settleIn(3500);
+    });
     addBtn("10 more minutes", "secondary", later("windDown", 10, T("windDownLater"), "unimpressed"));
     return true;
   }

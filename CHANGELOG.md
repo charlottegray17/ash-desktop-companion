@@ -4,7 +4,7 @@
 
 ### New
 - **Off-duty check-ins.** Ash now comes by on his own after I clock off (or from 10:00 on a day off): after every hour of screen time he pops in with a "Hey, how's it going?", brings Ember (and gives her a fuss), reminds me to drink some water, or asks about my life-tracker email. Wind-down and lights out still happen on time.
-- **Read with Ash & Ember.** A new menu bar option: he sits down in his pyjamas with his book and Ember asleep in his lap, and stays until I say goodnight.
+- **Read with Ash & Ember.** A new menu bar option: he sits down in his pyjamas with his book and Ember asleep in his lap, and stays until I say goodnight. After a moment his speech bubble tucks away and a little 🌙 button waits by his head; tap it to say goodnight. Saying "Winding down" at wind-down does the same.
 - **A friendlier call-over.** Calling him over off duty starts with "Hey you! How's it going?" and Ember time, not "Want me back on shift?"
 
 ### Improved
