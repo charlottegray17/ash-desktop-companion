@@ -13,9 +13,14 @@
 ![Built with](https://img.shields.io/badge/built%20with-Claude-1e2948)
 ![Status](https://img.shields.io/badge/status-in%20daily%20use-2e7d32)
 
-<img src="docs/gifs/escalation.gif" width="270" alt="Ash asking me to drink water, then escalating to the firehose">&nbsp;&nbsp;
-<img src="docs/gifs/walk-v2.gif" width="270" alt="Ash's new 12-frame walk">&nbsp;&nbsp;
-<img src="docs/gifs/ember.gif" width="270" alt="Ash holding his cat Ember, who blinks and swishes her tail">
+<br>
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/gifs/walk-v1-before.gif" width="380" alt="Ash's original four-frame walk"><br><b>Before</b> · v1.0<br><sub>Four generated frames</sub></td>
+<td align="center" width="50%"><img src="docs/gifs/walk-v2-after.gif" width="380" alt="Ash's new twelve-frame walk from a cut-out puppet rig"><br><b>After</b> · v2.0<br><sub>Twelve frames from a cut-out puppet rig</sub></td>
+</tr>
+</table>
 
 </div>
 
@@ -23,29 +28,54 @@
 
 ## What's new in v2.0: "Off duty"
 
-Ash used to clock off when I did. Now he has a whole evening and weekend life, and he follows me on holiday.
+Ash used to clock off when I did. Now he has a whole evening and weekend life, he comes on holiday with me, and he has a cat. The full list is in the [changelog](CHANGELOG.md), and version 1.0 is kept on the [`release/v1.0`](../../tree/release/v1.0) branch.
 
-<p align="center"><img src="docs/images/evenings.png" width="900" alt="A test run of the new features: backdated clock-in, to-do clipboard, Christmas jumper, Ember, evening check-in, wind-down, lights out, birthday, evening water"></p>
+### His own clothes
 
-- **His own clothes off shift:** cosy, lounge, casual, pyjamas and a Christmas jumper, chosen by the time of day and the date.
-- **Ember, his cat:** an evening visit, or call them both over any time. She blinks, mews, kneads and swishes her tail, and you can pet her.
-- **An evening routine:** water, a habit-tracker check-in, wind-down with a book, and lights out.
-- **Vacation mode:** pool in the afternoon, happy hour in the evening, gentle break reminders, and the **sunglasses of judgement** if I ignore them.
-- **Work apps off the clock:** Slack open after I've clocked off? He noticed.
-- **Birthdays, Valentine's Day, a backdated clock-in, a clipboard, headphones, 15 new faces and a brand-new walk.**
+<p align="center"><img src="docs/images/v2-wardrobe.png" width="100%" alt="Ash in five off-duty outfits: cosy hoodie, lounge vest, casual plaid shirt, bedtime pyjamas and a Christmas jumper with a Santa hat"></p>
 
-The full list is in the [changelog](CHANGELOG.md). Version 1.0 is kept on the [`release/v1.0`](../../tree/release/v1.0) branch.
+When I'm not on shift, the uniform comes off. He picks an outfit by the time of day and the date: a different comfy look each day, pyjamas after 21:30, and the Christmas jumper from 1 to 26 December. Every outfit works with all 25 of his faces.
+
+### Vacation mode
+
+<p align="center"><img src="docs/images/v2-vacation.png" width="100%" alt="A vacation day: comfy morning clothes, poolside with a rubber duck ring, a Hawaiian shirt for happy hour, and the sunglasses of judgement"></p>
+
+I book my dates from the menu bar. On holiday there's no morning greeting and no shift reminders, just a nudge to take a break or drink some water every 90 minutes of screen time. Ignore him and the **sunglasses of judgement** come down a little further each time.
+
+### Work apps off the clock
+
+<p align="center"><img src="docs/images/v2-work-apps.png" width="100%" alt="Ash noticing Slack after hours and Outlook on holiday"></p>
+
+If Slack or Outlook stays open for a minute while I'm not on shift, he notices. He only knows which app is in front, never what's in it, and he never writes it down.
+
+### Special days
+
+<p align="center"><img src="docs/images/v2-special-days.png" width="90%" alt="Ash holding a bunch of birthday balloons in uniform and off duty, and a heart balloon for Valentine's Day"></p>
+
+Balloons on my birthday (in uniform for the morning greeting, off duty in the evening) and a heart on Valentine's Day.
+
+### Meet Ember
+
+Every firefighter needs a station cat. Ember is Ash's ginger tabby, and she's the star of his evenings: he brings her by once a night, and I can call them both over whenever I want company. They stay until I say bye.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/vacation-mode.png" alt="Vacation mode: booking dates, poolside, the sunglasses lowering, happy hour"><br><sub><b>Vacation mode.</b> Booking the dates, then each ignored reminder brings the sunglasses down a bit further.</sub></td>
-<td width="50%"><img src="docs/images/work-apps.png" alt="Ash reacting to work apps off the clock"><br><sub><b>Work apps off the clock.</b> A work morning, after hours, a Saturday, and a holiday.</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/images/ember-time.png" alt="Calling Ash and Ember over"><br><sub><b>Ember time.</b> On call whenever I want company.</sub></td>
-<td width="50%"><img src="docs/images/special-days.png" alt="Birthday balloons and a Valentine's heart"><br><sub><b>Special days.</b> Birthday balloons and a Valentine's heart, in uniform and off duty.</sub></td>
+<td align="center" width="50%"><img src="docs/gifs/ember-life.gif" width="380" alt="Ember blinking, looking around, mewing, yawning, kneading and swishing her tail"><br><b>Just hanging out</b><br><sub>She blinks, looks around, mews, yawns, kneads and swishes her tail</sub></td>
+<td align="center" width="50%"><img src="docs/gifs/ember-petting.gif" width="380" alt="Ash petting Ember"><br><b>"Pet Ember 🐾"</b><br><sub>There's a button for it, obviously</sub></td>
 </tr>
 </table>
+
+<p align="center"><img src="docs/images/v2-evenings.png" width="62%" alt="Ash reading a book with Ember asleep in his lap, and yawning at lights out"></p>
+
+She's part of his evening routine too: a glass of water, a check-in for my habit tracker, wind-down with a book (Ember asleep on his lap), and lights out at 23:00, or midnight at weekends.
+
+### And the small stuff
+
+- **"Started a while ago"** backdates my clock-in, and the timesheet counts the time.
+- **A clipboard** for the morning to-do list and for reading out my hours at clock-off, and **headphones** when I'm on a call.
+- **15 new faces**, including proud, concerned, crying, wink and unimpressed.
+- **Birthday reminders** for friends and family, read from my Calendar.
+- **Pep talks that know the time:** no "halfway through!" an hour into the day.
 
 ---
 
