@@ -4,7 +4,7 @@
 
 # Ash · a desktop companion for macOS
 
-**A sassy little firefighter who lives in the corner of my Mac, keeps me watered, stretched and blinking, and records the hours I actually work.**
+**A sassy little firefighter who lives in the corner of my Mac, keeps me watered, stretched and blinking, records the hours I actually work, and, since v2.0, has a life after hours too: his own clothes, his cat Ember, bedtimes, birthdays and holidays.**
 
 ![macOS](https://img.shields.io/badge/macOS-11%2B-1e2948?logo=apple&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-JXA%20%2B%20web-c82626?logo=javascript&logoColor=white)
@@ -14,10 +14,38 @@
 ![Status](https://img.shields.io/badge/status-in%20daily%20use-2e7d32)
 
 <img src="docs/gifs/escalation.gif" width="270" alt="Ash asking me to drink water, then escalating to the firehose">&nbsp;&nbsp;
-<img src="docs/gifs/sirens.gif" width="270" alt="Full hydration emergency: helmet on, sirens, spray">&nbsp;&nbsp;
-<img src="docs/gifs/cheers.gif" width="270" alt="Ash cheering after I drink my water">
+<img src="docs/gifs/walk-v2.gif" width="270" alt="Ash's new 12-frame walk">&nbsp;&nbsp;
+<img src="docs/gifs/ember.gif" width="270" alt="Ash holding his cat Ember, who blinks and swishes her tail">
 
 </div>
+
+---
+
+## What's new in v2.0: "Off duty"
+
+Ash used to clock off when I did. Now he has a whole evening and weekend life, and he follows me on holiday.
+
+<p align="center"><img src="docs/images/evenings.png" width="900" alt="A test run of the new features: backdated clock-in, to-do clipboard, Christmas jumper, Ember, evening check-in, wind-down, lights out, birthday, evening water"></p>
+
+- **His own clothes off shift:** cosy, lounge, casual, pyjamas and a Christmas jumper, chosen by the time of day and the date.
+- **Ember, his cat:** an evening visit, or call them both over any time. She blinks, mews, kneads and swishes her tail, and you can pet her.
+- **An evening routine:** water, a habit-tracker check-in, wind-down with a book, and lights out.
+- **Vacation mode:** pool in the afternoon, happy hour in the evening, gentle break reminders, and the **sunglasses of judgement** if I ignore them.
+- **Work apps off the clock:** Slack open after I've clocked off? He noticed.
+- **Birthdays, Valentine's Day, a backdated clock-in, a clipboard, headphones, 15 new faces and a brand-new walk.**
+
+The full list is in the [changelog](CHANGELOG.md). Version 1.0 is kept on the [`release/v1.0`](../../tree/release/v1.0) branch.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/vacation-mode.png" alt="Vacation mode: booking dates, poolside, the sunglasses lowering, happy hour"><br><sub><b>Vacation mode.</b> Booking the dates, then each ignored reminder brings the sunglasses down a bit further.</sub></td>
+<td width="50%"><img src="docs/images/work-apps.png" alt="Ash reacting to work apps off the clock"><br><sub><b>Work apps off the clock.</b> A work morning, after hours, a Saturday, and a holiday.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/ember-time.png" alt="Calling Ash and Ember over"><br><sub><b>Ember time.</b> On call whenever I want company.</sub></td>
+<td width="50%"><img src="docs/images/special-days.png" alt="Birthday balloons and a Valentine's heart"><br><sub><b>Special days.</b> Birthday balloons and a Valentine's heart, in uniform and off duty.</sub></td>
+</tr>
+</table>
 
 ---
 
@@ -34,7 +62,7 @@ So the brief was **a companion, not another notification**: a character with eno
 | **What I did** | Idea and product brief, personality and every line of dialogue, art direction, the reminder rules, testing, bug reports and all the feedback rounds |
 | **Built with** | Claude (code and build), Recraft (character art), HTML, CSS and JavaScript |
 | **Runs on** | My MacBook, every working day, as a small menu bar app |
-| **When** | Autumn 2026, in evenings and weekends |
+| **When** | Autumn 2026 (v1.0) to December 2026 (v2.0), in evenings and weekends |
 
 I'm not a developer by background. I treated this the way I'd run any project at work: write a clear brief, set the rules, check every result against them, log what breaks, and decide what's worth spending money on next.
 
@@ -47,7 +75,13 @@ I'm not a developer by background. I treated this the way I'd run any project at
 | 🔥 Pep talk | once or twice a day | Encouragement, no telling-off |
 | 🥪 Lunch | from 13:00, after 2 hours of work | Actually take it |
 | 👋 Check-in | from 09:00 on work days | Ask if I'm starting my shift (he never clocks me in by himself) |
-| 🕘 Timesheet | all day | Start time, clock-off, breaks and real active working time, saved to a spreadsheet |
+| 🕘 Timesheet | all day | Start time, clock-off, breaks and real active working time, saved to a spreadsheet. Forgot to clock in? "Started a while ago" backdates it |
+| 📋 To-do list | when I clock in | Clipboard out: write today's list down. At clock-off he reads my hours off the same clipboard |
+| 🐈 Ember | once an evening, or on request | His cat comes to say hi. Pet her |
+| 🌙 Evenings | 20:15 to lights out | Water, habit-tracker check-in, wind-down with a book, lights out |
+| 🎂 Birthdays | on the day | From Calendar plus a simple list, with a heads-up the night before |
+| 🌴 Vacation | between my booked dates | Breaks and water every 90 min of screen time, no work talk |
+| 💼 Work apps | off the clock | Slack, Outlook, Teams or Zoom in front for a minute when I'm not on shift |
 
 Timers count **active working time only**: lunch, breaks and a sleeping laptop don't count, and he leaves me alone for the first half hour of a shift. Every unprompted visit goes through the same rules: at least 20 minutes apart, never more than 3 in an hour, and a stretch and a water due close together become one visit. On a full day that's around 10 to 14 visits.
 
@@ -93,6 +127,8 @@ There's no Xcode involved. Ash is a hand-made Mac app built only from what ships
 - **Menu bar clicks drop a note in a plain list** that Ash checks several times a second (a custom macOS object type had frozen him twice).
 - **He keeps a diary.** Every step is logged with a timestamp, which made almost every bug findable.
 - **Hours are saved** to `~/Library/Application Support/Ash/hours.json` and exported as a CSV I can open in a spreadsheet.
+- **He's drawn in layers (v2.0).** Off duty, each frame is an outfit body, then a face, then a hat, sunglasses or headphones on top, all on the same canvas. Any of 25 faces works on any outfit, so 8 outfits don't need 200 pictures.
+- **He knows which app is in front (v2.0),** using only its name. macOS gives that to any app without a permission prompt. He checks every 30 seconds and never writes it down.
 
 ## From a sketch to an illustrated character
 
@@ -111,6 +147,10 @@ There's no Xcode involved. Ash is a hand-made Mac app built only from what ships
 </tr>
 </table>
 
+4. **v4, the wardrobe (v2.0).** Recraft kept redrawing his face slightly differently in every new outfit. So I generated **bodies only**, then pasted his original, detailed head back on in exactly the same spot. That's also why any expression now fits any outfit.
+
+<p align="center"><img src="docs/images/headswap.jpg" width="620" alt="Recraft's redrawn face versus his original head swapped back on"></p>
+
 **Keeping AI art consistent** was the hardest part. My prompt sheet starts with a fixed block I paste every time (exact appearance, canvas, baseline, transparent background), then a one-line change per image saved under an exact filename. The full sheet is in [`docs/recraft-prompt-sheet.md`](docs/recraft-prompt-sheet.md).
 
 ## Testing: what broke, and how we found out
@@ -124,6 +164,10 @@ Every change was checked with screenshots of every mood and outfit, plus timed t
 | He wouldn't cry | 4 times in 10 he arrived with his helmet tucked, and the sad art only exists without one | He now takes his helmet off for any heartfelt moment |
 | The menu bar icon froze him on launch | His diary stopped right where the icon was set up: a custom macOS object type | Menu clicks now go into a plain list he polls |
 | A walk cycle that wouldn't swap legs | Every generated stride had the same leg forward | Reordered frames so the arms alternate, with a lift on passing steps |
+| The v2.0 walk still looked stiff | Four generated frames can't show a smooth stride | Cut him into parts (arms, legs, boots, torso) and animated them like a puppet: 12 frames, a cosine bounce, toes tipping as feet lift |
+| His face shifted between outfits | Each AI generation redraws the face | Head swap: bodies from Recraft, his original head pasted on at the same position |
+| Hair poking through the Santa hat | The hat was drawn over his tallest curls | Redrew the hat as a separate layer and hid the loose hair locks whenever a hat is on |
+| Ember with a third paw | A common AI generation slip | Fixed the extra paw, a stray line and a missing bit of her eye with small targeted edits, checking each one zoomed in |
 
 <p align="center"><img src="docs/images/qa-white-vs-transparent.png" width="560" alt="The same image with and without a transparent background on a dark desktop"></p>
 
@@ -137,10 +181,14 @@ Every change was checked with screenshots of every mood and outfit, plus timed t
 
 ## Try it
 
+<sub>The [user guide](docs/Ash-user-guide.pdf) was written for v1.0. Everything in it still works; the new features are in the [changelog](CHANGELOG.md).</sub>
+
+
 1. Download this repo (**Code → Download ZIP**) and unzip it.
 2. Move `Ash.app` wherever you like (he keeps his diary next to himself, or in `~/Library/Logs` if he's in Applications).
 3. Because the app isn't signed, the first time **right-click → Open**, then confirm.
-4. To make him yours, open `Ash.app/Contents/Resources/companion.html` in a text editor and change the `CONFIG` block at the top (your name, work days, how often he visits).
+4. To make him yours, open `Ash.app/Contents/Resources/companion.html` in a text editor and change the `CONFIG` block at the top (your name, work days, how often he visits). The evening settings are in the `EVE` block: your birthday (`"MM-DD"`), a link to your own habit tracker, and lights-out times. The holiday timings are in `VAC`.
+5. For birthday reminders, Ash asks for Calendar access the first time. You can also add people to an `Ember birthdays.csv` file next to him (`Name,DD/MM`).
 
 ## What's in this repo
 
@@ -148,10 +196,12 @@ Every change was checked with screenshots of every mood and outfit, plus timed t
 Ash.app/
   Contents/MacOS/Ash               launcher script
   Contents/Resources/
-    companion.js                   Mac side: window, menu bar, timesheet
-    companion.html                 the character: moods, dialogue, timers, escalation
+    companion.js                   Mac side: window, menu bar, timesheet, birthdays, front app
+    companion.html                 the character: moods, outfits, dialogue, timers, evenings, vacation
+    birthdays.js                   reads birthdays from Calendar in the background
     corner.html, corner/           "Ash's Corner", an off-duty scene (in progress)
-    art/                           30 transparent sprite images
+    art/                           144 transparent images: outfits, faces, layers, Ember, props, walk
+CHANGELOG.md                       what changed in each version
 docs/
   Ash-user-guide.pdf               the one-page guide to what he does and when
   recraft-prompt-sheet.md          the prompt system used to make the art
@@ -160,10 +210,10 @@ docs/
 
 ## What's next
 
+- **Living with v2.0:** a few weeks of daily use to tune the timings and find the rough edges.
 - **Ash's Corner:** an off-duty scene where he sits on a glass perch when he's not on shift.
-- **Seasonal outfits:** cosy, bedtime, summer and Christmas looks, already being generated.
-- **Ember:** an after-work creative companion to pair with him.
+- **Holiday extras:** Ember in tiny sunglasses, and his duck ring bobbing as he walks.
 
 ---
 
-<sub>Ash · Station 17 · built in autumn 2026 by Charlotte Gray. Character art made with Recraft; code written with Claude under my direction. The character art is mine and isn't licensed for reuse.</sub>
+<sub>Ash · Station 17 · built in autumn and winter 2026 by Charlotte Gray. Character art made with Recraft; code written with Claude under my direction. The character art is mine and isn't licensed for reuse.</sub>

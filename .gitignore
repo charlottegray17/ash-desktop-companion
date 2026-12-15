@@ -3,3 +3,9 @@
 Ash.log
 hours*.json
 *hours*.csv
+
+# personal lists and settings Ash reads or writes
+Ember birthdays.csv
+Ember friends.csv
+birthdays.json
+prefs.json

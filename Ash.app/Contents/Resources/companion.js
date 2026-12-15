@@ -25,9 +25,14 @@ function dayOf(log, key) {
 }
 
 // The page tells us when your shift started / ended (ms timestamps, 0 = not set)
-function applyShift(log, mem, on, off) {
+function applyShift(log, mem, on, off, now) {
+  now = now || Date.now();
   if (on > 0) {
     const day = dayOf(log, dayKey(on));
+    // "Started a while ago?": the first clock-on of the day was backdated, so count that time as worked (once)
+    if (!day.clockOn && !day.backdated && !(off > 0) && now - on > 60000 && now - on < 12 * 3600000) {
+      day.activeSec = (day.activeSec || 0) + (now - on) / 1000; day.backdated = true;
+    }
     day.clockOn = day.clockOn ? Math.min(day.clockOn, on) : on;
     if (off > 0) { day.clockOff = off; closeBreak(day, off); }
     else if (mem.lastOff > 0) day.clockOff = 0;        // you went back on shift
@@ -124,7 +129,7 @@ function toCSV(log, now) {
    Ash carries on without the menu bar icon and the log says why.
    ================================================================ */
 const MenuBar = { item: null, menu: null, inbox: null, rows: {},
-  prefs: { hair: true, hidden: false, offDuty: false, cornerShown: true, cornerControls: false, corner: null } };
+  prefs: { hair: true, hidden: false, offDuty: false, cornerShown: true, cornerControls: false, corner: null, vacation: null } };
 // No custom Objective-C classes here (registerSubclass froze/crashed Ash before).
 // Instead every menu item's action is "addObject:" on a plain NSMutableArray: clicking an item
 // drops the item itself into that list, and the main loop picks it up (see takeMenuClick).
@@ -158,6 +163,8 @@ function setupMenuBar(resDir) {
     add('toggle', '🙈  Hide Ash', 'toggle');
     sep();
     add('summon', '🚒  Call Ash over', 'summon');
+    add('ember', '🐈  Hang out with Ash & Ember', 'ember');
+    add('vacation', '🌴  Vacation mode…', 'vacation');
     add('away', '👋  Send Ash away for now', 'away');
     sep();
     add('start', '▶️  Start my shift', 'start');
@@ -223,6 +230,11 @@ function updateMenuBar(st) {
     r.back.setHidden(hidden || !(paused || onBreak));
     r.clockoff.setHidden(hidden || !st.onShift);
     r.hours.setHidden(hidden);
+    const v = MenuBar.prefs.vacation, today = dayKey(now);
+    const onVac = v && v.from && v.to && today >= v.from && today <= v.to;
+    const pretty = (k) => { const d = new Date(k + 'T12:00:00'); return d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; };
+    r.vacation.setTitle($(onVac ? '🌴  On vacation until ' + pretty(v.to) + '…' : (v && v.from > today) ? '🌴  Vacation from ' + pretty(v.from) + '…' : '🌴  Vacation mode…'));
+    if (onVac && !st.onShift && !hidden) r.status.setTitle($('On vacation 🌴'));
     if (MenuBar.item) MenuBar.item.button.setAlphaValue(hidden ? 0.4 : 1);   // faded face = hidden
     r.hair.setState(MenuBar.prefs.hair ? 1 : 0);   // tick when on
     const p = MenuBar.prefs;
@@ -521,6 +533,30 @@ function main(argv) {
     }
   }
 
+  // ---- birthdays (taken over from Ember): a helper reads Calendar + "Ember birthdays.csv" every 6 hours ----
+  const bdayPath = dataDir + '/birthdays.json';
+  const emberBdayPath = home + '/Library/Application Support/Ember/birthdays.json';   // until Ash's own list exists
+  const bdayCsv = (ASH_DIR && fm.fileExistsAtPath(ASH_DIR + '/Ember birthdays.csv')) ? ASH_DIR + '/Ember birthdays.csv' : '';
+  let lastBdayRun = 0, lastBdayRead = 0, lastBdaySent = '', lastFront = 0;
+  function fileTime(p) {
+    try { const a = fm.attributesOfItemAtPathError(p, null); if (!a || a.isNil()) return 0; return a.fileModificationDate.timeIntervalSince1970 * 1000; } catch (e) { return 0; }
+  }
+  function runBirthdays() {
+    if (!fm.fileExistsAtPath(resDir + '/birthdays.js')) return;
+    const q = (x) => "'" + String(x).replace(/'/g, "'\\''") + "'";
+    try { sa.doShellScript('/usr/bin/osascript -l JavaScript ' + q(resDir + '/birthdays.js') + ' ' + q(bdayPath) + (bdayCsv ? ' ' + q(bdayCsv) : '') + ' > /dev/null 2>&1 &'); trace('birthdays: checking Calendar'); } catch (e) {}
+  }
+  function pushBirthdays() {
+    const p = fm.fileExistsAtPath(bdayPath) ? bdayPath : emberBdayPath;
+    const txt = readText(p); if (!txt) return;
+    try {
+      const items = (JSON.parse(txt).items || []).map((b) => ({ name: b.name, date: b.date }));
+      const out = JSON.stringify(items);
+      if (out !== lastBdaySent) { lastBdaySent = out; trace('birthdays: ' + items.length + ' in the year ahead'); }
+      js('window.Companion && Companion.setBirthdays && Companion.setBirthdays(' + out + ')');
+    } catch (e) {}
+  }
+
   trace('timesheet ok (' + Object.keys(log.days).length + ' days); entering main loop');
   let loopSeen = false;
   const stats = { calls: 0, events: 0, errors: 0, since: Date.now(), reported: false };
@@ -582,6 +618,18 @@ function main(argv) {
       }
       if (kind === 'show' && !visible && !MenuBar.prefs.hidden) { win.orderFrontRegardless; visible = true; }
       else if (kind === 'hide' && visible) { win.orderOut(null); visible = false; }
+      else if (kind === 'openurl') {          // a link from Ash's speech bubble (only ever a https web page)
+        const url = decodeURIComponent(parts[10] || '');
+        if (/^https:\/\/[^\s'"\\]+$/.test(url)) { trace('opening link'); try { sa.doShellScript("open '" + url + "'"); } catch (e) {} }
+      }
+      else if (kind === 'setvac') {           // Vacation Mode dates from Ash's bubble ("" = off)
+        try {
+          const raw = decodeURIComponent(parts[10] || ''), v = raw ? JSON.parse(raw) : null;
+          MenuBar.prefs.vacation = (v && /^\d{4}-\d\d-\d\d$/.test(v.from) && /^\d{4}-\d\d-\d\d$/.test(v.to)) ? { from: v.from, to: v.to } : null;
+          savePrefs(); pushPrefs(); lastMenuUpdate = 0;
+          trace(MenuBar.prefs.vacation ? 'vacation set: ' + v.from + ' to ' + v.to : 'vacation off');
+        } catch (e) {}
+      }
       else if (kind === 'openlog') { save(); try { sa.doShellScript('open ' + JSON.stringify(csvPath)); } catch (e) {} }
       else if (kind === 'quit') { save(); break; }
     }
@@ -596,6 +644,8 @@ function main(argv) {
         MenuBar.prefs.hair = !MenuBar.prefs.hair;
         savePrefs(); pushPrefs(); lastMenuUpdate = 0;
       }
+      else if (act === 'vacation') { setHiddenNative(false, 'vacation'); js('window.Companion && Companion.command("vacation")'); }
+      else if (act === 'ember') { setHiddenNative(false, 'Ember time'); js('window.Companion && Companion.command("ember")'); }
       else if (act === 'summon') { setHiddenNative(false, 'called over'); js('window.Companion && Companion.command("summon")'); }
       else if (act === 'offduty') { MenuBar.prefs.offDuty = !MenuBar.prefs.offDuty; if (MenuBar.prefs.offDuty) MenuBar.prefs.cornerShown = true; savePrefs(); lastMenuUpdate = 0; }
       else if (act === 'corner') { MenuBar.prefs.cornerShown = !MenuBar.prefs.cornerShown; if (MenuBar.prefs.cornerShown) setHiddenNative(false, 'show corner'); savePrefs(); lastMenuUpdate = 0; }
@@ -641,6 +691,17 @@ function main(argv) {
     }
     if (now - lastSave > 5 * 60000) { lastSave = now; save(); }
     if (now - lastPush > 10000) { lastPush = now; pushHours(); pushPrefs(); }
+    if (now - lastBdayRun > 6 * 3600000 && now - stats.since > 20000) { lastBdayRun = now; runBirthdays(); }
+    if (now - lastBdayRead > 60000 && now - stats.since > 8000) { lastBdayRead = now; pushBirthdays(); }
+    // Which app is in front (just its name, checked every 30s, never written down): lets Ash spot work apps off the clock
+    if (now - lastFront > 30000 && now - stats.since > 15000) {
+      lastFront = now;
+      try {
+        const fa = $.NSWorkspace.sharedWorkspace.frontmostApplication;
+        const name = (fa && !fa.isNil() && !fa.localizedName.isNil()) ? fa.localizedName.js : '';
+        js('window.Companion && Companion.setFrontApp && Companion.setFrontApp(' + JSON.stringify(name) + ')');
+      } catch (e) {}
+    }
 
     // Nudge the page's clock every 20s so it keeps time even while hidden
     if (now - lastPing > 20000) {
