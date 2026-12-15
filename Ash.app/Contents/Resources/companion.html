@@ -396,6 +396,7 @@ const LINES = {
   vacIgnored3: [`I've put my drink down, ${N}.`, `The duck is disappointed in you.`, `I've seen better holidays from a fire hydrant.`, `We are literally on annual leave.`],
   vacPraise: [`Look at you, actually enjoying your holiday.`, `Cheers to doing absolutely nothing.`, `Much better. The duck approves.`, `That's what annual leave looks like. Write that down. Actually, don't.`],
   vacWork: [`Starting a shift? On MY holiday?`, `Interesting interpretation of annual leave.`, `Whatever it is, it'll still be urgent next week.`, `We discussed this before we left.`],
+  readHang: [`Reading time. Ember's already asleep on me. Take as long as you like.`, `Book out, cat on lap. We'll keep you company.`, `Quiet reading time. Ember's on page-turning duty. She's terrible at it.`],
   emberHang: [`Ember time. She's been waiting for you.`, `Shoes off, feet up. We're staying a while.`, `Someone's very pleased to see you. Me too, obviously.`],
   emberHangBye: [`Bye for now. Come and get us any time.`, `Say bye, Ember. We'll be right here.`],
   emberBye: [`Say bye, Ember.`, `Right, back to her spot by the radiator.`],
@@ -437,6 +438,7 @@ const META = {
   ember:      { icon: "🐈", tag: "Ember says hi" },
   offHello:   { icon: "👋", tag: "Checking in" },
   emberHang:  { icon: "🐈", tag: "Ember time" },
+  readHang:   { icon: "📖", tag: "Reading together" },
   vacSetup:   { icon: "🌴", tag: "Vacation mode" },
   vacWorkApp: { icon: "🌴", tag: "On vacation" },
   workSpotted:{ icon: "🚒", tag: "Shift start" },
@@ -597,7 +599,7 @@ const LOOK = {
   // Choose his look as he walks in. Off duty when you're not on shift, or on holiday.
   choose(type) {
     const s = Companion.state, t = new Date(Companion.now());
-    const offTypes = ["summonOff", "emberHang", "offHello", "offClockWork", "vacWorkApp", "blogCheer", "blogBreak", "tracker", "windDown", "lightsOut", "ember", "eveningWater", "birthday", "vacHello", "vacBreak", "vacWater"];
+    const offTypes = ["summonOff", "readHang", "emberHang", "offHello", "offClockWork", "vacWorkApp", "blogCheer", "blogBreak", "tracker", "windDown", "lightsOut", "ember", "eveningWater", "birthday", "vacHello", "vacBreak", "vacWater"];
     const vac = onVacation();
     const off = (vac && !onShift()) || (type === "birthday" ? !onShift()
               : offTypes.includes(type) || ((type === "info" || type === "hours" || type === "vacSetup") && !onShift()));
@@ -614,8 +616,9 @@ const LOOK = {
     this.hat = this.outfit === "christmas";
     this.body = "neutral";
     if (specialBalloon() && !vac && this.outfit !== "bedtime" && !["windDown", "lightsOut"].includes(type)) { this.outfit = "casual"; this.hat = false; this.body = specialBalloon(); }
+    if (type === "readHang") this.outfit = "bedtime";
     if (type === "ember" || type === "emberHang") { this.scene = "ember"; this.ember = "idle"; }
-    if (type === "windDown") this.scene = "book";
+    if (type === "windDown" || type === "readHang") this.scene = "book";
     return true;
   },
 };
@@ -1458,6 +1461,7 @@ function renderPrompt(type, level) {
     else if (LOOK.outfit === "bedtime") $("text").textContent = pick([`It's late. Shouldn't you be in bed?`, `Pyjamas on, and here you are. What's up?`]);
     else $("text").textContent = pick([`Hey you! How's it going?`, `You called? Just me in my comfy clothes. What's up?`, `Hey! Fancy some company?`, `Off duty and all yours. What are we doing?`]);
     addBtn("🐈 Ember time", "primary", () => emberTime());
+    addBtn("📖 Read with me", "secondary", () => readTime());
     addBtn("💧 Water break", "secondary", async () => { s.busy = true; stopAutoHide(); outcome("completed"); ART.special = "cheers"; await say(pick(LINES.eveWaterDone), "happy", 2200); ART.special = null; await leave(); });
     addBtn(onVacation() ? "🌴 My vacation" : "🌴 Vacation", "secondary", () => renderPrompt("vacSetup", 0));
     if (EVE.trackerUrl && ymd(eveningOf(Companion.now()).getTime()) >= EVE.trackerFrom) addBtn("🎓 CG University", "secondary", () => { openLink(EVE.trackerUrl); dismiss(`Go on, then. Top of the class.`, "proud"); });
@@ -1795,6 +1799,15 @@ function pickPep() {
 function isValentines() { return ymd(Companion.now()).slice(5) === "02-14"; }
 // Special days: a balloon cluster on your birthday, the heart balloon on Valentine's Day
 function specialBalloon() { return isMyBirthday() ? "bday" : isValentines() ? "heart" : null; }
+// "Read with Ash & Ember": he sits down with his book and Ember until you say goodnight
+async function readTime() {
+  const s = Companion.state;
+  if (s.hidden) return;
+  for (let i = 0; i < 60 && s.busy; i++) await sleep(100);
+  if (s.onScreen && s.active && s.active.type === "readHang") return;
+  if (s.onScreen) { s.busy = true; stopAutoHide(); await say(`Ooh, reading time? Let me grab my book.`, "happy", 1600); await leave(); await sleep(400); }
+  return show({ type: "readHang" });
+}
 function isMyBirthday() { return !!EVE.myBirthday && ymd(Companion.now()).slice(5) === EVE.myBirthday; }
 
 /* evening visits: what he says and the buttons */
@@ -1832,8 +1845,20 @@ function renderEvening(type) {
     addBtn("💧 Drinking some water", "secondary", async () => { s.busy = true; stopAutoHide(); outcome("completed"); ART.special = "cheers"; await say(T("eveWaterDone"), "happy", 2200); ART.special = null; await leave(); });
     return true;
   }
+  if (type === "readHang") {                 // reading together: stays until you say goodnight
+    setMood("happy"); text(T("readHang"));
+    addBtn("Goodnight, you two 🌙", "primary", async () => { s.busy = true; await say(pick([`Night night. Sleep well.`, `Sweet dreams. Ember says goodnight too.`, `Goodnight. Don't read till 3am.`]), "sleepy", 2000); await leave(); });
+    return true;
+  }
   if (type === "emberHang") {                // you asked for them: they stay until you say bye
     setMood("happy"); text(T("emberHang"));
+    const me = s.active;
+    const fuss = () => setTimeout(async () => {   // every so often he strokes her by himself
+      if (s.active !== me || LOOK.scene !== "ember") return;
+      if (!s.busy) { s.busy = true; await EMBER.pet(); s.busy = false; if (s.active === me && LOOK.scene === "ember") EMBER.start(); }
+      fuss();
+    }, 15000 + Math.random() * 25000);
+    fuss();
     addBtn("Pet Ember 🐾", "primary", async () => {
       if (s.busy) return; s.busy = true; text(T("emberPet"));
       await EMBER.pet(); EMBER.start(); s.busy = false;
@@ -1902,6 +1927,7 @@ Companion.command = async function (act) {
   if (s.hidden && act !== "quit") return;      // the Mac side shows him first for anything that needs him
   if (act === "summon") return Companion.summon();
   if (act === "ember") return emberTime();
+  if (act === "read") return readTime();
   if (act === "vacation") return vacationPicker();
   if (act === "away") {                     // send him off right now, no telling-off (not counted as done)
     if (!s.onScreen) return;

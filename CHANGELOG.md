@@ -4,6 +4,7 @@
 
 ### New
 - **Off-duty check-ins.** Ash now comes by on his own after I clock off (or from 10:00 on a day off): after every hour of screen time he pops in with a "Hey, how's it going?", brings Ember (and gives her a fuss), reminds me to drink some water, or asks about my life-tracker email. Wind-down and lights out still happen on time.
+- **Read with Ash & Ember.** A new menu bar option: he sits down in his pyjamas with his book and Ember asleep in his lap, and stays until I say goodnight.
 - **A friendlier call-over.** Calling him over off duty starts with "Hey you! How's it going?" and Ember time, not "Want me back on shift?"
 
 ### Improved
@@ -12,8 +13,9 @@
 
 ### Fixed
 - The poolside cocktail umbrella sits in front of his face again, and stray white bits next to the glass are gone.
-- The tops of his happy-hour beers are back (the foam had been trimmed off).
-- In the sunglasses-of-judgement pose his hand has its outline again, so it no longer looks like it's growing out of his face.
+- The tops of his happy-hour beers are back (the foam had been trimmed off), and the beer now comes all the way up to the foam.
+- Hanging out with Ember, he now strokes her every so often by himself.
+- In the sunglasses-of-judgement pose his hand has its outline again and sits neatly on top of the sunglasses, so it no longer looks like it's growing out of his face.
 - No more moustache corners peeking out when he yawns.
 - No hair poking out of the top of the Santa hat.
 

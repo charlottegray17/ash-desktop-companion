@@ -164,6 +164,7 @@ function setupMenuBar(resDir) {
     sep();
     add('summon', '🚒  Call Ash over', 'summon');
     add('ember', '🐈  Hang out with Ash & Ember', 'ember');
+    add('read', '📖  Read with Ash & Ember', 'read');
     add('vacation', '🌴  Vacation mode…', 'vacation');
     add('away', '👋  Send Ash away for now', 'away');
     sep();
@@ -639,6 +640,7 @@ function main(argv) {
         savePrefs(); pushPrefs(); lastMenuUpdate = 0;
       }
       else if (act === 'vacation') { setHiddenNative(false, 'vacation'); js('window.Companion && Companion.command("vacation")'); }
+      else if (act === 'read') { setHiddenNative(false, 'reading'); js('window.Companion && Companion.command("read")'); }
       else if (act === 'ember') { setHiddenNative(false, 'Ember time'); js('window.Companion && Companion.command("ember")'); }
       else if (act === 'summon') { setHiddenNative(false, 'called over'); js('window.Companion && Companion.command("summon")'); }
       else if (act === 'offduty') { MenuBar.prefs.offDuty = !MenuBar.prefs.offDuty; if (MenuBar.prefs.offDuty) MenuBar.prefs.cornerShown = true; savePrefs(); lastMenuUpdate = 0; }
