@@ -34,7 +34,7 @@ Ash used to clock off when I did. Now he has a whole evening and weekend life, h
 
 <p align="center"><img src="docs/images/v2-wardrobe.png" width="100%" alt="Ash in five off-duty outfits: cosy hoodie, lounge vest, casual plaid shirt, bedtime pyjamas and a Christmas jumper with a Santa hat"></p>
 
-When I'm not on shift, the uniform comes off. He picks an outfit by the time of day and the date: a different comfy look each day, pyjamas after 21:30, and the Christmas jumper from 1 to 26 December. Every outfit works with all 25 of his faces.
+When I'm not on shift, the uniform comes off. He picks an outfit by the time of day and the date: a different comfy look each day, pyjamas after 21:30, and the Christmas jumper all through December. Every outfit works with all 25 of his faces.
 
 ### Vacation mode
 
@@ -76,6 +76,7 @@ She's part of his evening routine too: a glass of water, a check-in for my habit
 - **15 new faces**, including proud, concerned, crying, wink and unimpressed.
 - **Birthday reminders** for friends and family, read from my Calendar.
 - **Pep talks that know the time:** no "halfway through!" an hour into the day.
+- **He checks in off duty.** After I clock off (or from 10:00 on a day off), he pops by after every hour of screen time: a "Hey, how's it going?", Ember, a glass of water or my life-tracker email, until wind-down.
 
 ---
 
@@ -229,7 +230,7 @@ Ash.app/
     companion.js                   Mac side: window, menu bar, timesheet, birthdays, front app
     companion.html                 the character: moods, outfits, dialogue, timers, evenings, vacation
     birthdays.js                   reads birthdays from Calendar in the background
-    corner.html, corner/           "Ash's Corner", an off-duty scene (in progress)
+    corner.html, corner/           "Ash's Corner", an off-duty perch scene (retired in v2.1)
     art/                           144 transparent images: outfits, faces, layers, Ember, props, walk
 CHANGELOG.md                       what changed in each version
 docs/
@@ -241,7 +242,6 @@ docs/
 ## What's next
 
 - **Living with v2.0:** a few weeks of daily use to tune the timings and find the rough edges.
-- **Ash's Corner:** an off-duty scene where he sits on a glass perch when he's not on shift.
 - **Holiday extras:** Ember in tiny sunglasses, and his duck ring bobbing as he walks.
 
 ---

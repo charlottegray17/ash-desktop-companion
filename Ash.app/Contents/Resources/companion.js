@@ -164,6 +164,7 @@ function setupMenuBar(resDir) {
     sep();
     add('summon', '🚒  Call Ash over', 'summon');
     add('ember', '🐈  Hang out with Ash & Ember', 'ember');
+    add('read', '📖  Read with Ash & Ember', 'read');
     add('vacation', '🌴  Vacation mode…', 'vacation');
     add('away', '👋  Send Ash away for now', 'away');
     sep();
@@ -174,15 +175,11 @@ function setupMenuBar(resDir) {
     add('back', '↩️  I’m back', 'back');
     add('clockoff', '🏁  Clock off for today', 'clockoff');
     sep();
-    add('hair', 'Hair flop', 'hair');
-    sep();
-    add('offduty', '🛋  Off-duty mode (Ash’s Corner)', 'offduty');
-    add('corner', '🪟  Hide Ash’s Corner', 'corner');
-    add('controls', '🎛  Show perch controls', 'controls');
-    add('cornerreset', '↺  Reset Corner position', 'cornerreset');
-    sep();
+    // (Ash's Corner, the perch scene, was retired in December 2026: off duty he visits instead)
     add('hours', '📊  My hours', 'hours');
     add('sheet', '🗂  Open timesheet', 'sheet');
+    sep();
+    add('hair', 'Hair flop', 'hair');
     sep();
     add('quit', 'Quit Ash', 'quit');
     trace('menu bar: 5 attach');
@@ -238,10 +235,7 @@ function updateMenuBar(st) {
     if (MenuBar.item) MenuBar.item.button.setAlphaValue(hidden ? 0.4 : 1);   // faded face = hidden
     r.hair.setState(MenuBar.prefs.hair ? 1 : 0);   // tick when on
     const p = MenuBar.prefs;
-    r.offduty.setState(p.offDuty ? 1 : 0);
-    r.corner.setTitle($(p.cornerShown ? '🪟  Hide Ash’s Corner' : '🪟  Show Ash’s Corner'));
-    r.controls.setTitle($(p.cornerControls ? '🎛  Hide perch controls' : '🎛  Show perch controls'));
-    for (const k of ['corner', 'controls', 'cornerreset']) r[k].setHidden(!p.offDuty);
+    void p;
   } catch (e) { trace('menu update error: ' + e); }
 }
 
@@ -378,6 +372,7 @@ function main(argv) {
   // ---- little preferences (menu bar switches) ----
   const prefsPath = dataDir + '/prefs.json';
   try { const t = readText(prefsPath); if (t) Object.assign(MenuBar.prefs, JSON.parse(t)); } catch (e) {}
+  MenuBar.prefs.offDuty = false;        // the Corner is retired: never show it
   function pushPrefs() { js('window.Companion && Companion.setPrefs && Companion.setPrefs(' + JSON.stringify(MenuBar.prefs) + ')'); }
   function savePrefs() { try { writeText(prefsPath, JSON.stringify(MenuBar.prefs)); } catch (e) {} }
   if (MenuBar.prefs.hidden) trace('starting hidden (switched off last time)');
@@ -645,6 +640,7 @@ function main(argv) {
         savePrefs(); pushPrefs(); lastMenuUpdate = 0;
       }
       else if (act === 'vacation') { setHiddenNative(false, 'vacation'); js('window.Companion && Companion.command("vacation")'); }
+      else if (act === 'read') { setHiddenNative(false, 'reading'); js('window.Companion && Companion.command("read")'); }
       else if (act === 'ember') { setHiddenNative(false, 'Ember time'); js('window.Companion && Companion.command("ember")'); }
       else if (act === 'summon') { setHiddenNative(false, 'called over'); js('window.Companion && Companion.command("summon")'); }
       else if (act === 'offduty') { MenuBar.prefs.offDuty = !MenuBar.prefs.offDuty; if (MenuBar.prefs.offDuty) MenuBar.prefs.cornerShown = true; savePrefs(); lastMenuUpdate = 0; }

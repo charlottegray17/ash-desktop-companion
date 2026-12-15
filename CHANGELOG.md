@@ -1,11 +1,30 @@
 # Changelog
 
+## v2.1 · 15 December 2026 · "Checking in"
+
+### New
+- **Off-duty check-ins.** Ash now comes by on his own after I clock off (or from 10:00 on a day off): after every hour of screen time he pops in with a "Hey, how's it going?", brings Ember (and gives her a fuss), reminds me to drink some water, or asks about my life-tracker email. Wind-down and lights out still happen on time.
+- **Read with Ash & Ember.** A new menu bar option: he sits down in his pyjamas with his book and Ember asleep in his lap, and stays until I say goodnight.
+- **A friendlier call-over.** Calling him over off duty starts with "Hey you! How's it going?" and Ember time, not "Want me back on shift?"
+
+### Improved
+- The Christmas jumper stays on for the whole of December.
+- The menu bar is tidier: Ash's Corner (the perch scene) is retired, since he now visits instead.
+
+### Fixed
+- The poolside cocktail umbrella sits in front of his face again, and stray white bits next to the glass are gone.
+- The tops of his happy-hour beers are back (the foam had been trimmed off), and the beer now comes all the way up to the foam.
+- Hanging out with Ember, he now strokes her every so often by himself.
+- In the sunglasses-of-judgement pose his hand has its outline again and sits neatly on top of the sunglasses, so it no longer looks like it's growing out of his face.
+- No more moustache corners peeking out when he yawns.
+- No hair poking out of the top of the Santa hat.
+
 ## v2.0 · 15 December 2026 · "Off duty"
 
 Ash now has a life after work: his own clothes, his cat Ember, evening routines, holidays and special days.
 
 ### New
-- **Off-duty Ash.** When I'm not on shift he wears his own clothes instead of the uniform: cosy, lounge and casual (one per day), pyjamas after 21:30, and a Christmas jumper with a Santa hat from 1 to 26 December.
+- **Off-duty Ash.** When I'm not on shift he wears his own clothes instead of the uniform: cosy, lounge and casual (one per day), pyjamas after 21:30, and a Christmas jumper with a Santa hat in December.
 - **Ember.** His ginger cat. He brings her by once an evening, and I can call them both over any time ("🐈 Hang out with Ash & Ember"). She blinks, looks around, mews, yawns, kneads and swishes her tail, and there's a "Pet Ember" button. They stay until I say bye.
 - **Evening routine** (this took over the jobs of a separate app I'd planned): a glass of water, a check-in for my evening habit tracker, wind-down with a book and Ember, and lights out (23:00 on weeknights, midnight on Friday and Saturday). He gets grumpier each time I ask for "15 more minutes".
 - **Birthdays.** He reads them from Calendar plus a simple list and reminds me on the day, with a heads-up the evening before.
