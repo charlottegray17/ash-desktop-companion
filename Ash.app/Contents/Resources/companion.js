@@ -174,15 +174,11 @@ function setupMenuBar(resDir) {
     add('back', '↩️  I’m back', 'back');
     add('clockoff', '🏁  Clock off for today', 'clockoff');
     sep();
-    add('hair', 'Hair flop', 'hair');
-    sep();
-    add('offduty', '🛋  Off-duty mode (Ash’s Corner)', 'offduty');
-    add('corner', '🪟  Hide Ash’s Corner', 'corner');
-    add('controls', '🎛  Show perch controls', 'controls');
-    add('cornerreset', '↺  Reset Corner position', 'cornerreset');
-    sep();
+    // (Ash's Corner, the perch scene, was retired in December 2026: off duty he visits instead)
     add('hours', '📊  My hours', 'hours');
     add('sheet', '🗂  Open timesheet', 'sheet');
+    sep();
+    add('hair', 'Hair flop', 'hair');
     sep();
     add('quit', 'Quit Ash', 'quit');
     trace('menu bar: 5 attach');
@@ -238,10 +234,7 @@ function updateMenuBar(st) {
     if (MenuBar.item) MenuBar.item.button.setAlphaValue(hidden ? 0.4 : 1);   // faded face = hidden
     r.hair.setState(MenuBar.prefs.hair ? 1 : 0);   // tick when on
     const p = MenuBar.prefs;
-    r.offduty.setState(p.offDuty ? 1 : 0);
-    r.corner.setTitle($(p.cornerShown ? '🪟  Hide Ash’s Corner' : '🪟  Show Ash’s Corner'));
-    r.controls.setTitle($(p.cornerControls ? '🎛  Hide perch controls' : '🎛  Show perch controls'));
-    for (const k of ['corner', 'controls', 'cornerreset']) r[k].setHidden(!p.offDuty);
+    void p;
   } catch (e) { trace('menu update error: ' + e); }
 }
 
@@ -378,6 +371,7 @@ function main(argv) {
   // ---- little preferences (menu bar switches) ----
   const prefsPath = dataDir + '/prefs.json';
   try { const t = readText(prefsPath); if (t) Object.assign(MenuBar.prefs, JSON.parse(t)); } catch (e) {}
+  MenuBar.prefs.offDuty = false;        // the Corner is retired: never show it
   function pushPrefs() { js('window.Companion && Companion.setPrefs && Companion.setPrefs(' + JSON.stringify(MenuBar.prefs) + ')'); }
   function savePrefs() { try { writeText(prefsPath, JSON.stringify(MenuBar.prefs)); } catch (e) {} }
   if (MenuBar.prefs.hidden) trace('starting hidden (switched off last time)');
