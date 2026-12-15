@@ -1,0 +1,32 @@
+# Changelog
+
+## v2.0 · 15 December 2026 · "Off duty"
+
+Ash now has a life after work: his own clothes, his cat Ember, evening routines, holidays and special days.
+
+### New
+- **Off-duty Ash.** When I'm not on shift he wears his own clothes instead of the uniform: cosy, lounge and casual (one per day), pyjamas after 21:30, and a Christmas jumper with a Santa hat from 1 to 26 December.
+- **Ember.** His ginger cat. He brings her by once an evening, and I can call them both over any time ("🐈 Hang out with Ash & Ember"). She blinks, looks around, mews, yawns, kneads and swishes her tail, and there's a "Pet Ember" button. They stay until I say bye.
+- **Evening routine** (this took over the jobs of a separate app I'd planned): a glass of water, a check-in for my evening habit tracker, wind-down with a book and Ember, and lights out (23:00 on weeknights, midnight on Friday and Saturday). He gets grumpier each time I ask for "15 more minutes".
+- **Birthdays.** He reads them from Calendar plus a simple list and reminds me on the day, with a heads-up the evening before.
+- **Vacation mode.** I book my dates from the menu bar or his bubble. On holiday there's no morning greeting and no shift reminders. He's in comfy clothes in the morning, by the pool in a rubber duck ring from 14:00, in a Hawaiian shirt for happy hour from 17:00, and in pyjamas from 22:00. Every 90 minutes of screen time he nudges me to take a break or drink water. Ignore him and the **sunglasses of judgement** come down a little further each time.
+- **Work apps off the clock.** If Slack, Outlook, Teams or Zoom stays in front for a minute while I'm not on shift, he says something: he offers to clock me in on a work morning, asks "Thought we clocked off?" in the evening, and is appalled on holiday. Nothing is recorded, and he waits at least 20 minutes before mentioning it again.
+- **Cheering on my own projects.** My blog's studio app gets encouragement instead of a telling-off, plus a break nudge after 90 minutes.
+- **Special days.** A cluster of balloons (one says "Happy Birthday!") on my birthday, and a heart balloon on Valentine's Day.
+- **"Started a while ago".** I can backdate my clock-in with a time picker, and the timesheet counts the time.
+- **Props.** A clipboard for the morning to-do list and for reading out my hours at clock-off, and headphones when I'm on a call.
+- **15 new expressions**, including concerned, proud, crying, laughing, wink, sleepy and unimpressed. They work on every outfit.
+
+### Improved
+- **A new walk.** Twelve frames from a cut-out puppet rig instead of four, with proper arm swing, knee lift and a body bob. His hair locks follow each step, and he has a separate mirrored walk for leaving.
+- **More honest moods.** He looks concerned when checking I'm back from a break, proud at clock-off and genuinely tearful when I send him home.
+- **Art is smaller.** The new images are half size, so all 144 pictures still load quickly.
+
+### Fixed
+- Face overlays now line up exactly on every outfit, because every body is drawn with his original head in the same spot.
+- The Santa hat no longer lets his hair poke through.
+- Ember's paws, eye and tail edges were cleaned up after generation.
+
+## v1.0 · Autumn 2026
+
+The original Ash: an illustrated firefighter who reminds me to stretch, drink water, take lunch and look away from the screen, escalates from sassy to full hydration emergency when ignored, and keeps an honest timesheet of my working hours.
