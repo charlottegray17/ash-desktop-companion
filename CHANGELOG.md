@@ -12,7 +12,8 @@ Ash now has a life after work: his own clothes, his cat Ember, evening routines,
 - **Vacation mode.** I book my dates from the menu bar or his bubble. On holiday there's no morning greeting and no shift reminders. He's in comfy clothes in the morning, by the pool in a rubber duck ring from 14:00, in a Hawaiian shirt for happy hour from 17:00, and in pyjamas from 22:00. Every 90 minutes of screen time he nudges me to take a break or drink water. Ignore him and the **sunglasses of judgement** come down a little further each time.
 - **Work apps off the clock.** If Slack, Outlook, Teams or Zoom stays in front for a minute while I'm not on shift, he says something: he offers to clock me in on a work morning, asks "Thought we clocked off?" in the evening, and is appalled on holiday. Nothing is recorded, and he waits at least 20 minutes before mentioning it again.
 - **Cheering on my own projects.** My blog's studio app gets encouragement instead of a telling-off, plus a break nudge after 90 minutes.
-- **Special days.** A cluster of balloons (one says "Happy Birthday!") on my birthday, and a heart balloon on Valentine's Day.
+- **Special days.** A bunch of birthday balloons (a gold star, polka dots and a big "Happy Birthday!") on my birthday, and a heart balloon on Valentine's Day.
+- **Pep talks that know the time.** "Halfway through and nothing's on fire" only comes up after 4 hours on shift.
 - **"Started a while ago".** I can backdate my clock-in with a time picker, and the timesheet counts the time.
 - **Props.** A clipboard for the morning to-do list and for reading out my hours at clock-off, and headphones when I'm on a call.
 - **15 new expressions**, including concerned, proud, crying, laughing, wink, sleepy and unimpressed. They work on every outfit.

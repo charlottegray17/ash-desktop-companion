@@ -1409,7 +1409,7 @@ function renderPrompt(type, level) {
     return;
   }
   setMood(type === "motivation" ? "happy" : "sassy");
-  $("text").textContent = type === "motivation" ? pick(LINES.motivation) : pick(LINES[type] || [""]);
+  $("text").textContent = type === "motivation" ? pickPep() : pick(LINES[type] || [""]);
   if (type === "summonOn") {
     setMood("happy");
     if (s.onBreak) {
@@ -1760,6 +1760,12 @@ function renderWorkApp(type) {
     return true;
   }
   return false;
+}
+// Pep talks: "Halfway through…" only once you've really been at it for 4 hours (on the clock, or since you clocked in)
+function pickPep() {
+  const s = Companion.state, t = Companion.now();
+  const hours = Math.max(s.sched ? s.sched.workMin / 60 : 0, s.shiftStartedAt ? (t - s.shiftStartedAt) / 3600000 : 0);
+  return pick(LINES.motivation.filter((x) => hours >= 4 || !/halfway/i.test(x)));
 }
 function isValentines() { return ymd(Companion.now()).slice(5) === "02-14"; }
 // Special days: a balloon cluster on your birthday, the heart balloon on Valentine's Day
