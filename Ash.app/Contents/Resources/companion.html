@@ -172,8 +172,18 @@ body[data-mood="furious"] #char.idle #figure { animation: fume .28s ease-in-out 
 /* real walk frames (no-helmet outfit): mirror when walking right, lift on passing frames */
 #char.walkart #body-bob, #char.walkart #figure { animation: none !important; }
 #char.walking #figure img { transition: none; }
-#char.walkart:not(.flip) #figure { transform: scaleX(-1); }
+#char.walkart.mirror:not(.flip) #figure { transform: scaleX(-1); }   /* only the old 4-frame walk was mirrored */
 #char.walkart #figure[data-pose="walk-2"], #char.walkart #figure[data-pose="walk-4"] { translate: 0 -5px; }
+/* off-duty Ash: an outfit body, then his face, then hat / sunglasses / headphones on top (all on the same canvas) */
+#figure img.lay { z-index: 1; transition: none; }
+#figure img.lay.face { z-index: 1; }
+#figure img.lay.top { z-index: 2; }
+#figure[data-hat="1"] #locks, #figure[data-phones="1"] #locks { display: none; }
+/* Ember's tail swish (a cut-out layer that swings from its base) */
+#figure img.tail { z-index: 1; transform-origin: 59.15% 66%; }
+#figure img.tail.on { animation: tailswish 3.2s ease-in-out infinite; }
+@keyframes tailswish { 0%,100% { transform: rotate(0deg); } 25% { transform: rotate(7deg); } 50% { transform: rotate(0deg); } 75% { transform: rotate(-7deg); } }
+body[data-look="off"] #bubble .tag { color: #6b5aa6; }
 
 /* hair flop: loose locks over his hairline (hidden under the helmet, or when switched off in the menu bar) */
 #figure[data-outfit="helmet"] #locks, body.nohair #locks { display: none; }
@@ -359,7 +369,6 @@ const LINES = {
   summonOff:[`Back already? Want me back on shift?`,
              `Off duty, feet up… but for you I'll put the helmet back on. Starting a shift?`],
   startEarly:[`Early start? Respect. Helmet on, let's go. I'll be keeping an eye on that water.`],
-  call:     [`On a call? Fine. I'll give you 30 minutes. Mute yourself before you sigh.`],
   pause:    [`An hour off? Okay. I'll be at the station polishing things. Behave.`],
   dayoff:   [`Done for today? I'll allow it. Go do something nice.`],
   thanks:   [`Stop it. You'll make me blush. …Too late.`, `You're welcome. I'd carry you out of any burning building, you know.`, `Aw. Okay. Back to work before I get emotional.`],
@@ -369,6 +378,45 @@ const LINES = {
   back:     [`You're back! Right, where were we? Oh yes: water.`, `Welcome back. Water first, then the inbox.`],
   away:     [`Oh. Okay. I'll go. I'll be back, though.`, `Fine, giving you some space. Not too much.`],
   quit:     [`You're sending me home? Okay. Restart me when you miss me.`, `Off duty, then. The station's very quiet without you, just so you know.`],
+  // ---- added Dec 2026 ----
+  todo:     [`Right. Before anything catches fire: today's to-do list. Get it down, then we go.`, `Clipboard out. What's on today's list? Write it down and I'll keep you to it.`],
+  backdated:[`Started at {T}, then. I've put it on the timesheet. Settle in.`, `Clocked you in from {T}. Look at you, working before I even noticed.`],
+  hoursRead:[`Reading it back for the record: `],
+  ember:    [`Someone insisted on coming to say hi.`, `Ember wanted to see you. I'm just the transport.`, `Delivery for ${N}: one cat, slightly smug.`, `She's been asking about you all day. Well. Staring at the door. Same thing.`],
+  emberPet: [`She approves. That's the highest honour in this house.`, `Listen to that purr. Like a little engine.`, `Okay, she's melted. I'll take her before she falls asleep on me.`],
+  vacStart: [`Out of office: on. Ash: on holiday. You: about to be.`, `I've packed the duck. We're ready.`, `First rule of holiday: we don't talk about inboxes.`],
+  vacMorning: [`Morning! Slow start, big breakfast, no inbox. That's the plan.`, `Holiday plan for today: absolutely nothing. I'll supervise.`, `Annual leave, ${N}. Say it with me. An-nu-al leave.`, `Morning. Pool's open this afternoon. I've already inflated the duck.`],
+  vacPool: [`Pool time. The duck and I have been waiting.`, `Sun's out, duck's inflated. Go and do nothing somewhere nice.`],
+  vacHappyHour: [`It's five o'clock. That's the law.`, `Shirt on, sunnies on, laptop off.`, `Golden hour. Go and look at it.`],
+  vacLast: [`Last day. Make it a good one. No peeking at emails.`, `Back to work tomorrow. I'll iron the uniform; you enjoy today.`],
+  vacBreak: [`Close the laptop, sweetheart. We're losing daylight.`, `Come on. Let's go and do absolutely nothing for ten minutes.`, `The pool's not going to sit by itself.`, `Stand up, stretch, look at something that isn't pixels.`, `Ten minutes outside. I'll hold your spot. And your drink.`, `You've been very productive. Unfortunately, that wasn't the assignment.`, `Your eyes have been on that screen longer than I've been on this lounger.`, `Break time. The duck insists.`, `I've applied sunscreen twice since you last moved.`],
+  vacWater: [`Mine has a little umbrella. Where's yours?`, `Water first. Cocktails later.`, `Hydration is still mandatory on holiday.`, `Ember's had a drink. I've had a drink. Your turn.`, `It's hot, you're thirsty, there's water. Connect the dots.`, `Sip something. Ideally not coffee.`],
+  vacIgnored1: [`Interesting interpretation of annual leave.`, `I'm beginning to think you don't understand holidays.`, `Do I need to take these sunglasses off?`],
+  vacIgnored2: [`You see me lowering these, right?`, `Lowering. Still lowering.`, `That's a lot of typing for someone with an out-of-office on.`, `I'm not angry. I'm on holiday. I'm just… watching.`],
+  vacIgnored3: [`I've put my drink down, ${N}.`, `The duck is disappointed in you.`, `I've seen better holidays from a fire hydrant.`, `We are literally on annual leave.`],
+  vacPraise: [`Look at you, actually enjoying your holiday.`, `Cheers to doing absolutely nothing.`, `Much better. The duck approves.`, `That's what annual leave looks like. Write that down. Actually, don't.`],
+  vacWork: [`Starting a shift? On MY holiday?`, `Interesting interpretation of annual leave.`, `Whatever it is, it'll still be urgent next week.`, `We discussed this before we left.`],
+  emberHang: [`Ember time. She's been waiting for you.`, `Shoes off, feet up. We're staying a while.`, `Someone's very pleased to see you. Me too, obviously.`],
+  emberHangBye: [`Bye for now. Come and get us any time.`, `Say bye, Ember. We'll be right here.`],
+  emberBye: [`Say bye, Ember.`, `Right, back to her spot by the radiator.`],
+  eveningWater: [`Evening water. One glass before bed, then I'll leave you alone.`, `Last hydration call of the day. Humour me.`],
+  eveWaterDone: [`Hydrated into the evening. My work here is done.`, `Lovely. Cheers to that.`],
+  eveWaterNo: [`Fine. Tomorrow, though.`, `I'll allow it. Just this once.`],
+  tracker:  [`Evening check-in: today's CG University, and log the life-tracker emails.`, `Class is in session: CG University for today, and get those tracker emails logged.`],
+  trackerDone: [`Look at you. Top of the class.`, `Done and logged. Very proud. Don't tell anyone I said that.`],
+  trackerLater: [`Half an hour, then I'm back with the register.`, `Fine. Thirty minutes. I'm counting.`],
+  windDown: [`Wind-down time. Screens away soon. Book and Ember?`, `Lights out in half an hour. Let's get the book out. Ember's already in position.`],
+  windDownYes: [`Good. One chapter. Okay, maybe two.`, `Perfect. I'll keep the cat warm.`],
+  windDownLater: [`Ten more minutes. Then the book.`, `Ten minutes. I'm watching the clock.`],
+  lightsOut: [`Lights out, ${N}. Laptop shut, bed. Tomorrow's still there tomorrow.`, `It's bedtime. Even firefighters sleep. Off you go.`],
+  lightsOutLater: [`Fifteen minutes. Then I'm turning the lights off myself.`, `Fine. Fifteen. Not a minute more.`, `You're really testing me tonight.`, `I'm not mad. I'm tired, and so are you.`],
+  goodnight: [`Night night. Sleep well.`, `Goodnight. Proud of you today.`, `Sweet dreams. Ember says goodnight too.`],
+  birthday: [`It's {N}'s birthday today! 🎂 Send them some love.`, `Birthday alert: {N}! 🎂 Don't let it slip by.`],
+  birthdayDone: [`Lovely. You're a good friend.`, `Sent? Look at you remembering things.`],
+  myBirthday: [`HAPPY BIRTHDAY, ${N}! 🎂 The whole station's singing. Badly.`, `It's your birthday! I got you… a reminder to drink water. And cake. Mostly cake.`],
+  valentine: [`Happy Valentine's Day, ${N}. This one's for you. ❤️`, `I got you a balloon. It's a heart. Don't make it weird. ❤️`, `Happy Valentine's! Ember says she loves you too. She's lying, she loves food.`],
+  christmas: [`Merry Christmas, ${N}! 🎄 Ho ho… hydrate.`],
+  call:     [`On a call? Fine. I'll give you 30 minutes. Mute yourself before you sigh.`, `Headphones on, I'll be quiet. 30 minutes, then I'm back.`],
 };
 const META = {
   water:      { icon: "💧", tag: "Water check" },
@@ -383,6 +431,22 @@ const META = {
   lunch:      { icon: "🥪", tag: "Lunch" },
   combo:      { icon: "🧘", tag: "Stretch & sip" },
   backCheck:  { icon: "↩️", tag: "Back yet?" },
+  ember:      { icon: "🐈", tag: "Ember says hi" },
+  emberHang:  { icon: "🐈", tag: "Ember time" },
+  vacSetup:   { icon: "🌴", tag: "Vacation mode" },
+  vacWorkApp: { icon: "🌴", tag: "On vacation" },
+  workSpotted:{ icon: "🚒", tag: "Shift start" },
+  offClockWork:{ icon: "🌙", tag: "Off the clock" },
+  blogCheer:  { icon: "✈️", tag: "She's Up And Away" },
+  blogBreak:  { icon: "✈️", tag: "She's Up And Away" },
+  vacHello:   { icon: "🌴", tag: "On vacation" },
+  vacBreak:   { icon: "🌴", tag: "Holiday break" },
+  vacWater:   { icon: "🍹", tag: "Holiday hydration" },
+  eveningWater: { icon: "💧", tag: "Evening water" },
+  tracker:    { icon: "🎓", tag: "CG University" },
+  windDown:   { icon: "📖", tag: "Wind down" },
+  lightsOut:  { icon: "🌙", tag: "Lights out" },
+  birthday:   { icon: "🎂", tag: "Birthday" },
 };
 const MOOD_BY_LEVEL = ["sassy", "annoyed", "angry", "furious"];
 
@@ -408,7 +472,8 @@ function signal(kind) {
     + "|" + (s.pausedUntil || 0) + "|" + (s.pauseKind || "")       // the menu bar icon reads these
     + "|" + (s.onBreak ? s.onBreak.start : 0) + "|" + (s.onBreak ? s.onBreak.kind : "")   // lunch / break, for the timesheet
     + "|" + ashNotes()                                              // today's reminder plan and counts, kept with the timesheet
-    + "|" + (s.breakEndedAt || 0);                                  // "I've been back a while": when you were really back
+    + "|" + (s.breakEndedAt || 0)                                   // "I've been back a while": when you were really back
+    + "|" + encodeURIComponent(s.openUrl || "");                    // a link to open (kind "openurl")
 }
 
 const Companion = {
@@ -437,6 +502,359 @@ window.Companion = Companion;
 function minutesOf(hhmm) { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; }
 function dayKeyOf(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
 function onShift() { return Companion.state.shift === "on"; }   // only ever "on" after you clock in yourself
+
+/* ---------------- LOOK: off-duty outfits, faces and layers (added Dec 2026) ----------------
+   Off duty, Ash is drawn in layers on the same 896×1200 canvas: an outfit body,
+   then (if his mood isn't the outfit's own calm face) a face, then a Santa hat,
+   sunglasses or headphones on top. Faces work on every outfit because his head
+   sits in exactly the same spot in every picture.                                    */
+const FACE_ONLY = ["concerned", "proud", "crying", "laughing", "pleading", "sleepy", "yawn", "eyeroll",
+                   "relieved", "wink", "smug", "suspicious", "unimpressed", "lookdown", "lookup"];
+const ALL_FACES = ["happy", "sad", "love", "annoyed", "sassy", "talk", "blink", "angry", "furious", ...FACE_ONLY];
+const OFF = {
+  outfits: ["cosy", "lounge", "casual", "bedtime", "christmas", "poolside", "happyhour"],
+  poses: { cosy: ["neutral", "wave", "stretch", "sit", "mug"], lounge: ["neutral", "wave", "stretch", "sit", "mug"],
+           casual: ["neutral", "wave", "stretch", "sit", "mug", "bday", "heart"], bedtime: ["neutral", "wave", "stretch", "sit", "mug"],
+           christmas: ["neutral", "wave", "stretch", "sit", "mug"],
+           poolside: ["neutral", "wave", "toast", "sip", "armsfolded"], happyhour: ["neutral", "wave", "cheers", "armsfolded", "judge"] },
+  noFace: ["sip", "judge"],          // a hand or straw sits in front of his face: keep the body's own face
+  ember: ["idle", "sleep", "adore-lookdown", "blink-half", "blink-closed", "yawn", "mew", "look-left", "look-right",
+          "knead-a", "knead-b", "pet-mid", "pet-end", "tail-plate"],
+};
+const LOOK = {
+  mode: "duty", propFace: null, outfit: "cosy", hat: false, shades: "", phones: false, body: "neutral", scene: "", ember: "",
+  ready: false, faceOn: false, imgs: {}, cache: {},
+  url(name) { return "art/" + name + ".png"; },
+  preload() {
+    const names = [];
+    for (const o of OFF.outfits) for (const p of OFF.poses[o]) names.push(`off-${o}-${p}`);
+    for (const f of ALL_FACES) names.push("face-" + f);
+    for (const e of OFF.ember) names.push("ember-" + e);
+    names.push("off-casual-bday", "off-casual-heart", "ember-tail-layer", "layer-santa-hat", "layer-shades-on", "layer-shades-low", "layer-shades-head", "layer-headphones",
+               "prop-bedtime-book", "prop-bedtime-book-reading");
+    return Promise.all(names.map((n) => new Promise((res) => {
+      const im = new Image(); im.onload = () => { LOOK.cache[n] = true; res(); }; im.onerror = () => res(); im.src = LOOK.url(n);
+    })));
+  },
+  build() {
+    const fig = $("figure"), fx = $("fx");
+    const mk = (key, cls) => { const im = document.createElement("img"); im.className = "lay " + cls; im.alt = ""; im.draggable = false; fig.insertBefore(im, fx); this.imgs[key] = im; return im; };
+    mk("body", "body"); mk("tail", "tail"); mk("face", "face"); mk("hat", "top"); mk("shades", "top"); mk("phones", "top");
+    this.preload().then(() => { this.ready = true; renderPose(); });
+  },
+  set(key, name) {
+    const im = this.imgs[key]; if (!im) return;
+    if (!name || !this.cache[name]) { im.classList.remove("on"); return; }
+    const u = this.url(name);
+    if (im.dataset.n !== name) { im.src = u; im.dataset.n = name; }
+    im.classList.add("on");
+  },
+  // Duty mode: just a face on top of the firefighter body, when one is wanted
+  duty(face) {
+    if (!this.ready) return;
+    for (const k of ["body", "tail", "hat", "shades", "phones"]) this.set(k, null);
+    this.faceOn = !!face; this.set("face", face ? "face-" + face : null);
+    $("figure").dataset.hat = ""; $("figure").dataset.phones = "";
+  },
+  // Off-duty mode: body + face + layers
+  render(want) {
+    const fig = $("figure"), c = $("char");
+    let body = this.body, face = null;
+    if (this.scene === "ember") {
+      body = null;
+      this.set("body", "ember-" + (this.ember || "idle"));
+      this.set("tail", this.ember === "tail" ? "ember-tail-layer" : null);
+      if (this.ember === "tail") this.set("body", "ember-tail-plate");
+    } else if (this.scene === "book") {
+      body = null; this.set("body", "prop-bedtime-book-reading"); this.set("tail", null);
+    } else {
+      this.set("tail", null);
+      if ((c.classList.contains("waving") || want === "wave") && body !== "bday" && body !== "heart") body = "wave";
+      if (ART.special) body = ({ cheers: this.outfit === "poolside" ? "toast" : this.outfit === "happyhour" ? "cheers" : "mug",
+                                  stretch: this.outfit === "poolside" || this.outfit === "happyhour" ? "wave" : "stretch" })[ART.special] || body;
+      if (!OFF.poses[this.outfit].includes(body)) body = "neutral";
+      this.set("body", `off-${this.outfit}-${body}`);
+    }
+    // his face for this mood (the bodies already wear his calm face)
+    let mood = want;
+    if (mood === "furious") mood = "angry";                         // no fire-and-brimstone in his pyjamas
+    if (["hose-angry", "hose-furious"].includes(mood)) mood = "annoyed";
+    if (ALL_FACES.includes(mood) && mood !== "blink" && !(body && OFF.noFace.includes(body)) && !this.scene) face = mood;
+    if (this.scene === "ember" && this.ember === "adore-lookdown") face = null;
+    this.faceOn = !!face; this.set("face", face ? "face-" + face : null);
+    const hat = this.hat && this.outfit === "christmas" && this.scene !== "book" && this.scene !== "ember";
+    this.set("hat", hat ? "layer-santa-hat" : null);
+    const shades = (this.outfit === "happyhour" || this.outfit === "poolside") && this.shades && !this.scene && body !== "judge";
+    this.set("shades", shades ? "layer-shades-" + this.shades : null);
+    this.set("phones", this.phones ? "layer-headphones" : null);
+    fig.dataset.hat = hat || (shades && this.shades === "head") ? "1" : ""; fig.dataset.phones = this.phones ? "1" : "";
+    fig.dataset.outfit = "off"; fig.dataset.pose = "off-" + (body || this.scene);
+  },
+  // Choose his look as he walks in. Off duty when you're not on shift, or on holiday.
+  choose(type) {
+    const s = Companion.state, t = new Date(Companion.now());
+    const offTypes = ["summonOff", "emberHang", "offClockWork", "vacWorkApp", "blogCheer", "blogBreak", "tracker", "windDown", "lightsOut", "ember", "eveningWater", "birthday", "vacHello", "vacBreak", "vacWater"];
+    const vac = onVacation();
+    const off = (vac && !onShift()) || (type === "birthday" ? !onShift()
+              : offTypes.includes(type) || ((type === "info" || type === "hours" || type === "vacSetup") && !onShift()));
+    this.mode = off ? "off" : "duty";
+    document.body.dataset.look = this.mode;
+    this.scene = ""; this.ember = ""; this.phones = false; this.shades = "";
+    if (!off) return false;
+    const h = t.getHours() + t.getMinutes() / 60, m = t.getMonth(), d = t.getDate();
+    if (type === "windDown" || type === "lightsOut" || h >= (vac ? VAC.happyHourUntil : 21.5) || h < 5) this.outfit = "bedtime";
+    else if (vac && h >= VAC.poolFrom) { this.outfit = h < VAC.happyHourFrom ? "poolside" : "happyhour"; this.shades = "head"; }
+    else if (vac) { const doy = Math.floor((t - new Date(t.getFullYear(), 0, 0)) / 864e5); this.outfit = ["cosy", "lounge", "casual"][doy % 3]; }
+    else if (m === 11 && d <= 26) this.outfit = "christmas";
+    else { const doy = Math.floor((t - new Date(t.getFullYear(), 0, 0)) / 864e5); this.outfit = ["cosy", "lounge", "casual"][doy % 3]; }
+    this.hat = this.outfit === "christmas";
+    this.body = "neutral";
+    if (specialBalloon() && !vac && this.outfit !== "bedtime" && !["windDown", "lightsOut"].includes(type)) { this.outfit = "casual"; this.hat = false; this.body = specialBalloon(); }
+    if (type === "ember" || type === "emberHang") { this.scene = "ember"; this.ember = "idle"; }
+    if (type === "windDown") this.scene = "book";
+    return true;
+  },
+};
+/* ---------------- evenings off duty (added Dec 2026: Ember's old jobs) ----------------
+   Off shift, Ash pops by a few times in the evening in his own clothes: once with Ember,
+   a glass of water, the life-tracker check-in, wind-down with a book, and lights out.
+   Birthdays come from Calendar + "Ember birthdays.csv" (the Mac side sends them in). */
+const EVE = {
+  maxVisits: 5,
+  trackerFrom: "2027-01-01",                  // CG University runs from 1 January 2027
+  trackerUrl: "",                            // a link to your own habit tracker (blank = no "Open tracker" button)
+  trackerAt: "21:00", waterAt: "20:15", emberFrom: "19:00", emberTo: "20:45",
+  lightsOut: { 0: "23:00", 1: "23:00", 2: "23:00", 3: "23:00", 4: "23:00", 5: "00:00", 6: "00:00" },   // the evening's weekday → bedtime
+  windDownBefore: 30,                         // minutes before lights out
+  myBirthday: "",                            // your birthday as "MM-DD", for the balloons
+};
+Companion.birthdays = [];
+Companion.setBirthdays = function (items) { if (Array.isArray(items)) Companion.birthdays = items; };
+function ymd(t) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function birthdaysOn(t) { const k = ymd(t); return Companion.birthdays.filter((b) => b.date === k).map((b) => b.name); }
+function names(list) { return list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
+// The evening a moment belongs to (00:00–04:59 still counts as the night before)
+function eveningOf(t) { const d = new Date(t); if (d.getHours() < 5) d.setDate(d.getDate() - 1); d.setHours(0, 0, 0, 0); return d; }
+function lightsOutAt(t) {
+  const ev = eveningOf(t), hhmm = EVE.lightsOut[ev.getDay()], m = minutesOf(hhmm);
+  return ev.getTime() + (m < 300 ? m + 1440 : m) * 60000;
+}
+function eveState(t) {
+  const s = Companion.state, key = ymd(eveningOf(t).getTime());
+  if (!s.eve || s.eve.key !== key) {
+    const emberMin = minutesOf(EVE.emberFrom) + Math.floor(Math.random() * (minutesOf(EVE.emberTo) - minutesOf(EVE.emberFrom)));
+    s.eve = { key, done: {}, snooze: {}, visits: 0, emberAt: eveningOf(t).getTime() + emberMin * 60000, bdaysDone: "" };
+  }
+  return s.eve;
+}
+// Which evening visit is due now (or null). Birthdays also count on work days, any time from 09:30.
+function eveningDue(t) {
+  const e = eveState(t), ev = eveningOf(t).getTime(), lo = lightsOutAt(t), hm = (x) => ev + minutesOf(x) * 60000;
+  const ok = (k, from, to) => !e.done[k] && t >= from && t < to && t >= (e.snooze[k] || 0);
+  const bd = birthdaysOn(t).filter((n) => !e.bdaysDone.includes("|" + n));
+  if (bd.length && !e.done.birthday && t >= hm("09:30") && t < hm("21:30") && t >= (e.snooze.birthday || 0)) return "birthday";
+  if (onShift()) return null;
+  if (e.visits >= EVE.maxVisits) return null;
+  if (ok("lightsOut", lo, lo + 2 * 3600000)) return "lightsOut";
+  if (ok("windDown", lo - EVE.windDownBefore * 60000, lo)) return "windDown";
+  if (ok("tracker", hm(EVE.trackerAt), lo - EVE.windDownBefore * 60000) && ymd(ev) >= EVE.trackerFrom) return "tracker";
+  if (ok("eveningWater", hm(EVE.waterAt), hm("21:45"))) return "eveningWater";
+  if (ok("ember", e.emberAt, hm("21:00"))) return "ember";
+  return null;
+}
+function maybeEvening(t) {
+  const type = eveningDue(t); if (!type) return false;
+  const e = eveState(t), chosen = !!e.snooze[type] && t >= e.snooze[type];
+  if (!mayAppear(t, chosen || type === "lightsOut")) return true;   // keep the slot (no greeting on top)
+  e.visits++;
+  const s = Companion.state; s.appearances.push(t); s.lastAppearAt = t;
+  show({ type, level: e.level && e.level[type] || 0, unsolicited: true });
+  return true;
+}
+function eveDone(type) { const e = eveState(Companion.now()); e.done[type] = true; }
+function eveSnooze(type, min) {
+  const e = eveState(Companion.now()); e.snooze[type] = Companion.now() + min * 60000;
+  e.level = e.level || {}; e.level[type] = Math.min(3, (e.level[type] || 0) + 1);
+}
+function openLink(url) { const s = Companion.state; s.openUrl = url; signal("openurl"); s.openUrl = ""; if (!inApp) window.open(url, "_blank"); }
+
+/* Ember: little animations while he holds her */
+const EMBER = {
+  timer: null,
+  start() {
+    this.stop();
+    const L = LOOK, seq = [];
+    const loop = () => {
+      if (L.scene !== "ember") return this.stop();
+      if (!seq.length) {
+        const r = Math.random();
+        if (r < 0.35) seq.push(["blink-half", 70], ["blink-closed", 110], ["blink-half", 70], ["tail", 2400 + Math.random() * 2400]);
+        else if (r < 0.5) seq.push([Math.random() < 0.5 ? "look-left" : "look-right", 1400], ["tail", 1800]);
+        else if (r < 0.62) seq.push(["mew", 900], ["tail", 1800]);
+        else if (r < 0.72) seq.push(["yawn", 1300], ["blink-closed", 300], ["tail", 1600]);
+        else if (r < 0.86) for (let i = 0; i < 4; i++) seq.push(["knead-a", 260], ["knead-b", 260]);
+        else seq.push(["tail", 3000]);
+      }
+      const [f, ms] = seq.shift();
+      L.ember = f; renderPose();
+      this.timer = setTimeout(loop, ms);
+    };
+    L.ember = "tail"; renderPose();
+    this.timer = setTimeout(loop, 1500);
+  },
+  stop() { if (this.timer) { clearTimeout(this.timer); this.timer = null; } },
+  async pet() {
+    this.stop();
+    for (let i = 0; i < 4; i++) { LOOK.ember = "pet-mid"; renderPose(); await sleep(320); LOOK.ember = "pet-end"; renderPose(); await sleep(320); }
+    LOOK.ember = "adore-lookdown"; renderPose(); await sleep(1400);
+    LOOK.ember = "mew"; renderPose(); await sleep(800);
+  },
+};
+
+/* ---------------- Vacation Mode (added Dec 2026) ----------------
+   Set from the menu bar ("🌴 Vacation mode…") or his bubble. Between the dates:
+   no greeting, no shift reminders. Instead, in his holiday clothes (Poolside until 17:00,
+   Happy Hour until 22:00, then pyjamas), he nudges you to take a break or drink some water
+   after every 90 minutes of screen time. Ignore him and the sunglasses come down.
+   Evenings (Ember, CG University, wind-down, lights out) and birthdays carry on as normal. */
+const VAC = { poolFrom: 14, happyHourFrom: 17, happyHourUntil: 22, every: 90, firstAfter: 60, from: "10:00", to: "21:00", backAfterIgnored: 30 };   // comfy clothes in the morning, pool from 14:00, happy hour from 17:00, pyjamas from 22:00
+function vacation() { return Companion.prefs.vacation || null; }
+function onVacation(t = Companion.now()) { const v = vacation(), k = ymd(t); return !!(v && v.from && v.to && k >= v.from && k <= v.to); }
+function vacState(t) {
+  const s = Companion.state, k = ymd(t);
+  if (!s.vac || s.vac.key !== k) s.vac = { key: k, hello: false, awake: 0, next: VAC.firstAfter, level: s.vac ? Math.min(1, s.vac.level) : 0, n: 0 };
+  return s.vac;
+}
+function setVacation(v) {
+  const s = Companion.state;
+  Companion.prefs.vacation = v;
+  s.openUrl = v ? JSON.stringify(v) : ""; signal("setvac"); s.openUrl = "";
+}
+function maybeVacation(t) {
+  const v = vacState(t);
+  if (t < atToday(t, VAC.from) || t > atToday(t, VAC.to)) return;
+  let type = null;
+  if (!v.hello) type = "vacHello";
+  else if (v.awake >= v.next) type = v.n % 2 ? "vacWater" : "vacBreak";
+  if (!type || !mayAppear(t, false)) return;
+  if (type === "vacHello") v.hello = true; else v.n++;
+  const s = Companion.state; s.appearances.push(t); s.lastAppearAt = t;
+  show({ type, level: type === "vacHello" ? 0 : v.level, unsolicited: true });
+}
+function vacDone() { const v = vacState(Companion.now()); v.level = 0; v.next = v.awake + VAC.every; }
+function vacIgnored() { const v = vacState(Companion.now()); v.level = Math.min(3, v.level + 1); v.next = v.awake + VAC.backAfterIgnored; }
+// The sunglasses of judgement: the more he's ignored, the further down they come
+function vacLook(level) {
+  const L = LOOK;
+  if (L.outfit !== "poolside" && L.outfit !== "happyhour") {        // no sunglasses yet in the morning: just the look
+    if (level > 0) setTimeout(() => { const a = Companion.state.active; if (a && a.type.startsWith("vac")) setMood(["sassy", "suspicious", "unimpressed"][Math.min(level, 3) - 1]); }, 900);
+    return;
+  }
+  if (level <= 0) { L.shades = "on"; return; }
+  L.shades = "on"; renderPose();
+  setTimeout(() => {
+    if (!Companion.state.active || !Companion.state.active.type.startsWith("vac")) return;
+    if (level === 1) { L.shades = "low"; setMood("sassy"); }
+    else if (level === 2) { if (L.outfit === "happyhour") { L.body = "judge"; setMood("unimpressed"); } else { L.shades = "low"; setMood("lookup"); } }
+    else { L.body = "armsfolded"; L.shades = "low"; setMood("unimpressed"); }
+    renderPose();
+  }, 900);
+}
+function vacDays() { const v = vacation(); if (!v) return 0; return Math.round((new Date(v.to + "T12:00") - new Date(v.from + "T12:00")) / 864e5) + 1; }
+function prettyDay(k) { const d = new Date(k + "T12:00"); return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()] + " " + d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]; }
+function addDays(k, n) { const d = new Date(k + "T12:00"); d.setDate(d.getDate() + n); return ymd(d.getTime()); }
+function dateStepper(startKey, minKey, label) {
+  let v = startKey < minKey ? minKey : startKey;
+  const wrap = document.createElement("div"); wrap.className = "timepick";
+  const showEl = document.createElement("b"); showEl.style.minWidth = "84px"; showEl.style.textAlign = "center";
+  const draw = () => { showEl.textContent = prettyDay(v); };
+  const step = (txt, d) => { const b = document.createElement("button"); b.className = "step"; b.textContent = txt;
+    b.addEventListener("click", (e) => { e.stopPropagation(); const nv = addDays(v, d); v = nv < minKey ? minKey : nv; draw(); wrap.dispatchEvent(new Event("change")); }); return b; };
+  wrap.append(label, step("−7", -7), step("−1", -1), showEl, step("+1", 1), step("+7", 7));
+  draw();
+  return { el: wrap, get: () => v, set: (k) => { v = k; draw(); } };
+}
+async function vacationPicker() {
+  const s = Companion.state;
+  for (let i = 0; i < 60 && s.busy; i++) await sleep(100);
+  if (!s.onScreen) return show({ type: "vacSetup" });
+  if (s.active) s.active.engaged = true; stopAutoHide();
+  renderPrompt("vacSetup", 0);
+}
+function renderVacation(type) {
+  const s = Companion.state, lvl = s.active ? s.active.level : 0, T = (k) => pick(LINES[k]);
+  const text = (x) => { $("text").textContent = x; };
+  const today = ymd(Companion.now()), v = vacation();
+  if (type === "vacSetup") {
+    setMood("happy");
+    const on = onVacation();
+    text(on ? `You're on vacation until ${prettyDay(v.to)}. Change the dates, or are we going home?` : v && v.from > today ? `Vacation booked: ${prettyDay(v.from)} to ${prettyDay(v.to)}. Change it?` : `Vacation? Yes. When are we off?`);
+    const from = dateStepper(v && v.from > today ? v.from : today, on ? v.from : today, "From "), to = dateStepper(v && v.to >= today ? v.to : addDays(today, 6), today, "Until ");
+    from.el.addEventListener("change", () => { if (to.get() < from.get()) to.set(from.get()); });
+    $("buttons").append(from.el, to.el);
+    addBtn(on || (v && v.from > today) ? "Save dates 🌴" : "Book it 🌴", "primary", async () => {
+      s.busy = true; const nv = { from: from.get(), to: to.get() < from.get() ? from.get() : to.get() };
+      setVacation(nv);
+      const now = onVacation();
+      if (now && !on && onShift()) { s.shift = "off"; s.sched = null; s.shiftEndedAt = Companion.now(); signal("state"); }
+      await say(now ? pick(LINES.vacStart) : `Booked: ${prettyDay(nv.from)} to ${prettyDay(nv.to)}. I'll pack the duck.`, "happy", 2800);
+      await leave();
+    });
+    if (on || (v && v.from > today)) addBtn(on ? "End vacation now" : "Cancel vacation", "secondary", async () => {
+      s.busy = true; setVacation(null);
+      await say(on ? `Back to work, then. I'll iron the uniform.` : `Cancelled. The duck is devastated.`, on ? "sad" : "crying", 2400);
+      await leave();
+    });
+    addBtn("Never mind", "secondary", () => dismiss(null));
+    return true;
+  }
+  if (type === "vacHello") {
+    setMood("happy"); LOOK.shades = "head"; LOOK.body = "wave";
+    const first = v && today === v.from, last = v && today === v.to;
+    text(first ? T("vacStart") : last ? T("vacLast") : LOOK.outfit === "happyhour" ? T("vacHappyHour") : LOOK.outfit === "poolside" ? T("vacPool") : T("vacMorning"));
+    addBtn("🌴 Hi Ash", "primary", () => dismiss(pick([`Enjoy it. I'll be by the pool.`, `Cheers to doing absolutely nothing.`]), "happy"));
+    addBtn("📅 Change dates", "secondary", () => renderPrompt("vacSetup", 0));
+    return true;
+  }
+  if (type === "vacBreak" || type === "vacWater") {
+    const water = type === "vacWater";
+    setMood("happy");
+    if (water && LOOK.outfit === "poolside" && lvl === 0) LOOK.body = "sip";
+    else if (water && OFF.poses[LOOK.outfit].includes("mug") && lvl === 0) LOOK.body = "mug";
+    const pool = LOOK.outfit === "poolside" || LOOK.outfit === "happyhour";
+    const own = (k) => { const all = LINES[k].filter((x) => pool || !/duck|umbrella|lounger|sunscreen|pool|cocktail|sunglasses|drink down/i.test(x)); return pick(all.length ? all : LINES[k]); };
+    text(lvl ? own(["vacIgnored1", "vacIgnored2", "vacIgnored3"][Math.min(lvl, 3) - 1]) + (water ? " Water. Now." : " Break. Now.") : own(water ? "vacWater" : "vacBreak"));
+    vacLook(lvl);
+    addBtn(water ? "Drank some ✓" : "Taking a break ✓", "primary", async () => {
+      s.busy = true; stopAutoHide(); vacDone(); outcome("completed");
+      LOOK.shades = "on"; LOOK.body = "neutral"; ART.special = "cheers"; $("char").classList.add("waving");
+      await say(lvl ? (pool ? pick([`Sunglasses back on. Crisis averted.`, `Now we're getting somewhere.`]) : `Now we're getting somewhere.`) : own("vacPraise"), "happy", 2400);
+      $("char").classList.remove("waving"); ART.special = null; await leave();
+    });
+    addBtn("Not now", "secondary", async () => {
+      s.busy = true; stopAutoHide(); vacIgnored(); outcome("snoozed");
+      LOOK.shades = "low"; renderPose();
+      await say(pick([`Interesting interpretation of annual leave.`, `I'm not angry. I'm on holiday. I'm just… watching.`, `Lowering. Still lowering.`]), "suspicious", 2400);
+      await leave();
+    });
+    return true;
+  }
+  return false;
+}
+// Trying to start a shift on holiday: the glasses come down
+function vacWorkPrompt(at) {
+  const s = Companion.state; s.busy = false; stopAutoHide();
+  if (LOOK.mode === "off") { LOOK.shades = "low"; renderPose(); }
+  $("tagIcon").textContent = "🌴"; $("tagText").textContent = "On vacation";
+  setMood("suspicious"); $("text").textContent = pick(LINES.vacWork);
+  $("buttons").innerHTML = "";
+  addBtn("You're right 🌴", "primary", () => { LOOK.shades = "on"; dismiss(pick([`That's my girl.`, `Look at you, actually enjoying your holiday.`, `Much better. The duck approves.`]), "happy"); });
+  addBtn("I really need to work", "secondary", () => startShift(at, true));
+}
+
+Companion.look = LOOK;
+Companion.prefs = { vacation: false };
+
 function isWorkDay(d) { return CONFIG.workDays.includes(d.getDay()); }
 function atToday(t, hhmm) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() + minutesOf(hhmm) * 60000; }
 const ROUTINE = ["stretch", "water", "combo"];
@@ -529,7 +947,10 @@ function tick() {
   if (s.sched && onShift() && !s.onBreak && dt > 0 && dt < 3 * 60000) s.sched.workMin += dt / 60000;
   if (inApp && !Companion.gotHours && performance.now() < 8000) return;   // wait for the timesheet first
   if (s.hidden || s.busy || s.active) return;
-  if (!onShift()) return maybeGreet(t, d);
+  if (!s.onBreak && t >= s.pausedUntil && maybeEvening(t)) return;   // evenings, and birthdays
+  if (onVacation(t) && !onShift() && dt > 0 && dt < 3 * 60000) vacState(t).awake += dt / 60000;   // holiday screen time
+  if (!onShift() && (maybeWorkApp(t, d) || maybeBlog(t))) return;
+  if (!onShift()) return onVacation(t) ? maybeVacation(t) : maybeGreet(t, d);
   if (s.onBreak) {                     // on lunch or a break: nothing else, but he does check you're back
     if (t >= breakCheckAt(s.onBreak) && mayAppear(t, true)) present("backCheck", t);
     return;
@@ -573,6 +994,7 @@ async function onIgnored() {
   if (isRoutine(a.type)) routineSkipped(a.type, a);
   else if (a.type === "lunch" && s.sched) { s.sched.lunch.dueAt = Companion.now() + CONFIG.lunchFollowUpMinutes * 60000; s.sched.lunch.chosen = false; }
   else if (a.type === "backCheck" && s.onBreak) s.onBreak.checkAt = Companion.now() + CONFIG.backCheckAgain * 60000;
+  else if (a.type === "vacBreak" || a.type === "vacWater") vacIgnored();
   await leave();
 }
 function routineDone(type) {                     // only an explicit "done" marks it done
@@ -735,8 +1157,26 @@ ART.ready = Promise.all(Object.values(ART.outfits).flatMap((suf) => ART.poses.ma
   if (!ART.usable(ART.outfit)) ART.outfit = ["none", "tucked", "helmet"].find(ART.usable) || "none";
   renderPose();
 });
+// Extra firefighter art (no-helmet outfit): props and the new walk
+const PROPS = ["clipboard", "headphones", "facepalm", "thinking", "bday", "heart"];
+const WALK12 = { in: [], out: [] };
+for (let i = 1; i <= 12; i++) { const n = String(i).padStart(2, "0"); WALK12.in.push("wk-in-" + n); WALK12.out.push("wk-out-" + n); }
+const WALK_BOB = [0, 6.6, 19.7, 26.2, 19.7, 6.6, 0, 6.6, 19.7, 26.2, 19.7, 6.6];   // how far his head dips in each walk frame (art px)
+ART.extraReady = ART.ready.then(() => Promise.all([
+  ...PROPS.map((p) => ["prop-firefighter-" + p, p]), ...WALK12.in.map((n) => [n, n]), ...WALK12.out.map((n) => [n, n]),
+].map(([file, name]) => new Promise((res) => {
+  const img = new Image();
+  img.onload = () => { img.alt = ""; img.dataset.name = name; ART.have[name] = img; $("figure").insertBefore(img, $("fx")); res(); };
+  img.onerror = () => res();
+  img.src = "art/" + file + ".png";
+})))).then(() => { LOOK.build(); renderPose(); });
 ART.has = (outfit, pose) => !!ART.have[pose + ART.outfits[outfit]];
-ART.walkFrames = () => ART.walkOrder.filter((f) => ART.has(ART.outfit, f));
+ART.walkFrames = () => {
+  if (LOOK.mode === "off") return [];                                     // off-duty outfits waddle (no walk frames)
+  const dir = $("char").classList.contains("flip") ? "in" : "out";      // flip = walking left, coming in
+  if (ART.outfit === "none" && ART.have["wk-in-01"]) return WALK12[dir];  // the new 12-frame rigged walk
+  return ART.walkOrder.filter((f) => ART.has(ART.outfit, f));
+};
 ART.usable = (outfit) => ART.has(outfit, "neutral");
 ART.resolve = (outfit, want) => {
   for (const p of [...(ART.fallback[want] || [want]), "neutral"]) if (ART.has(outfit, p)) return p;
@@ -769,6 +1209,7 @@ function wantedPose() {
     if (frames.length) return frames[ART.walkIdx % frames.length];
   }
   if (ART.special) return ART.special;
+  if (specialBalloon() && ["greeting", "summonOn", "summonOff"].includes(type) && ART.has("none", specialBalloon())) return specialBalloon();
   if (c.classList.contains("waving")) return "wave";
   const cross = mood === "angry" || mood === "furious";
   if (b.classList.contains("spraying") || (type === "water" && cross)) return mood === "furious" ? "hose-furious" : "hose-angry";
@@ -778,6 +1219,9 @@ function wantedPose() {
 function renderPose() {
   if (!Object.keys(ART.have).length) return;
   let want = wantedPose();
+  if (LOOK.mode === "off" && LOOK.ready) { for (const img of Object.values(ART.have)) img.classList.remove("on"); ART.shown = null; return LOOK.render(want); }
+  if (PROPS.includes(want) && ART.has("none", want)) ART.outfit = "none";
+  const faceWanted = FACE_ONLY.includes(want) ? want : PROPS.includes(want) ? LOOK.propFace : null;
   // Getting cross needs the gear: if this outfit can't show it, he suits up (helmet on).
   const gear = want.startsWith("hose") || want === "angry" || want === "furious";
   if (gear && ART.resolve(ART.outfit, want) === "neutral" && ART.usable("helmet") && ART.resolve("helmet", want) !== "neutral") ART.outfit = "helmet";
@@ -788,6 +1232,9 @@ function renderPose() {
   const name = pose && pose + ART.outfits[ART.outfit];
   for (const [n, img] of Object.entries(ART.have)) img.classList.toggle("on", n === name);
   ART.shown = name;
+  // a new face (proud, crying, wink…) on top of his calm firefighter body
+  const faceOK = faceWanted && ART.outfit !== "helmet" && ["neutral", "clipboard", "headphones", "bday", "heart"].includes(pose);
+  LOOK.duty(faceOK ? faceWanted : null);
   const tip = ART.nozzle[name] || ART.nozzle[pose];
   if (tip) { $("nozzleTip").setAttribute("cx", tip[0]); $("nozzleTip").setAttribute("cy", tip[1]); }
 }
@@ -797,7 +1244,9 @@ new MutationObserver(renderPose).observe($("char"), { attributes: true, attribut
 (function blinkLoop() {
   setTimeout(() => {
     const blink = ART.have["blink" + ART.outfits[ART.outfit]], cur = ART.have[ART.shown];
-    if (blink && cur && $("figure").dataset.pose === "neutral" && !$("char").classList.contains("walking")) {
+    if (LOOK.mode === "off" && LOOK.ready && !LOOK.faceOn && !LOOK.scene && !OFF.noFace.includes(LOOK.body) && !$("char").classList.contains("waving") && !ART.special) {
+      LOOK.set("face", "face-blink"); setTimeout(() => { if (!LOOK.faceOn) LOOK.set("face", null); }, 140);
+    } else if (blink && cur && $("figure").dataset.pose === "neutral" && !$("char").classList.contains("walking") && LOOK.mode !== "off" && !LOOK.faceOn) {
       blink.classList.add("blinkframe", "on");
       setTimeout(() => { blink.classList.remove("on"); setTimeout(() => blink.classList.remove("blinkframe"), 20); }, 140);
     }
@@ -846,13 +1295,17 @@ function hairShapes(L) {
 })();
 function hairFrame() {
   const t = performance.now() / 1000, c = $("char");
-  if (!document.body.classList.contains("nohair") && ART.outfit !== "helmet") {
+  if (!document.body.classList.contains("nohair") && (ART.outfit !== "helmet" || LOOK.mode === "off")) {
     const walking = c.classList.contains("walking"), hop = c.classList.contains("waving");
     if (walking && !HAIR.wasWalking) HAIR.walkStart = t;
     if (!walking && HAIR.wasWalking) HAIR.stopAt = t;
     if (hop && !HAIR.wasHop) HAIR.hopAt = t;
     HAIR.wasWalking = walking; HAIR.wasHop = hop;
-    const inWalkFrame = ($("figure").dataset.pose || "").startsWith("walk"), sh = inWalkFrame ? HAIR.walkShift : { dx: 0, dy: 0, da: 0 };
+    const pose = $("figure").dataset.pose || "", rig = pose.startsWith("wk-");
+    const inWalkFrame = pose.startsWith("walk") || rig;
+    const sh = inWalkFrame ? Object.assign({}, HAIR.walkShift) : { dx: 0, dy: 0, da: 0 };
+    if (rig) sh.dy += WALK_BOB[(Number(pose.slice(-2)) - 1) % 12] || 0;
+    $("locks").setAttribute("transform", pose.startsWith("wk-out") ? "translate(896 0) scale(-1 1)" : "");
     const wave = (since, amp, period) => since < 0 ? 0 : amp * Math.exp(-since * 3.2) * Math.sin(since * Math.PI * 2 / period);
     HAIR.locks.forEach((L, i) => {
       const lag = i * 0.06;
@@ -869,6 +1322,7 @@ requestAnimationFrame(hairFrame);
 Companion.setPrefs = function (prefs) {
   if (prefs && "hair" in prefs) document.body.classList.toggle("nohair", !prefs.hair);
   if (prefs && "hidden" in prefs) Companion.setHidden(prefs.hidden);
+  if (prefs && "vacation" in prefs) Companion.prefs.vacation = prefs.vacation || null;
 };
 
 /* ---------------- hide / show (menu bar "Hide Ash", or the keyboard shortcut) ----------------
@@ -934,7 +1388,7 @@ function renderPrompt(type, level) {
   }
   setLevel(0);
   if (type === "backCheck") {
-    setMood("happy");
+    setMood("concerned");
     $("text").textContent = pick(s.onBreak && s.onBreak.kind !== "lunch" ? LINES.backCheckBreak : LINES.backCheckLunch);
     return backCheckButtons();
   }
@@ -945,9 +1399,13 @@ function renderPrompt(type, level) {
   }
   if (type === "greeting") {
     setMood("happy"); $("text").textContent = pick(LINES.greeting);
+    if (isMyBirthday()) $("text").textContent = pick(LINES.myBirthday) + " Starting your shift?";
+    else if (isValentines()) $("text").textContent = pick(LINES.valentine) + " Starting your shift?";
+    else if (vacation() && vacation().to === ymd(Companion.now() - 864e5)) $("text").textContent = `Welcome back, ${N}. I've ironed your uniform. Ready to start your shift?`;
     addBtn("Start my shift", "primary", () => startShift());
+    addBtn("Started a while ago", "secondary", () => startedAgoPicker());
     addBtn("Not yet", "secondary", () => { outcome("snoozed"); dismiss(pick(LINES.greetNotYet), "happy"); });
-    addBtn("Day off", "secondary", () => { s.greet.done = true; outcome("dismissed"); dismiss(pick(LINES.dayoff), "happy"); });
+    addBtn("Day off", "secondary", () => { s.greet.done = true; s.greet.dayOff = true; outcome("dismissed"); dismiss(pick(LINES.dayoff), "happy"); });
     return;
   }
   setMood(type === "motivation" ? "happy" : "sassy");
@@ -964,16 +1422,29 @@ function renderPrompt(type, level) {
     addBtn("🏁 Clock off", "primary", () => clockOff());
     if (s.sched && s.sched.lunch.status === "pending") addBtn("🥪 Going to lunch", "secondary", () => goLunch(true));
     addBtn("📊 My hours", "secondary", () => showHours());
+    addBtn("🐈 Ember time", "secondary", () => emberTime());
     addBtn("Just saying hi", "secondary", () => dismiss(pick(LINES.justHi), "love"));
   } else if (type === "summonOff") {
     setMood("happy");
+    if (isMyBirthday()) $("text").textContent = pick(LINES.myBirthday);
+    else if (isValentines()) $("text").textContent = pick(LINES.valentine);
+    else if (LOOK.outfit === "christmas" && new Date(Companion.now()).getDate() === 25) $("text").textContent = pick(LINES.christmas);
+    else if (onVacation()) $("text").textContent = pick([`Holiday mode. What can I do for you? Besides nothing.`, `You rang? I was in the middle of doing absolutely nothing.`, `Annual leave, ${N}. Say it with me. An-nu-al leave.`]);
+    else if (LOOK.outfit === "bedtime") $("text").textContent = pick([`It's late. Shouldn't you be in bed?`, `Pyjamas on, and here you are. What's up?`]);
+    else $("text").textContent = pick([`Off duty, feet up. Want me back on shift?`, `Evening! Just me in my comfy clothes. Need something?`, `Back already? Want me back on shift?`]);
     addBtn("Start my shift", "primary", () => startShift());
+    addBtn("Started a while ago", "secondary", () => startedAgoPicker());
     addBtn("📊 My hours", "secondary", () => showHours());
+    addBtn("🐈 Ember time", "secondary", () => emberTime());
+    addBtn(onVacation() ? "🌴 My vacation" : "🌴 Vacation", "secondary", () => renderPrompt("vacSetup", 0));
+    if (EVE.trackerUrl && ymd(eveningOf(Companion.now()).getTime()) >= EVE.trackerFrom) addBtn("🎓 CG University", "secondary", () => { openLink(EVE.trackerUrl); dismiss(`Go on, then. Top of the class.`, "proud"); });
     addBtn("Just visiting", "secondary", () => dismiss(pick(LINES.justVisiting), "sad"));
+  } else if (renderEvening(type) || renderVacation(type) || renderWorkApp(type)) {
+    return;
   } else {
     const lbl = { motivation: `Thanks, ${A} 💪` }[type] || "OK";
     addBtn(lbl, "primary", () => {
-      if (type === "motivation") { outcome("completed"); return dismiss(pick(LINES.thanks), "love"); }
+      if (type === "motivation") { outcome("completed"); return dismiss(pick(LINES.thanks), pick(["love", "laughing"])); }
       dismiss(null);
     });
   }
@@ -987,15 +1458,17 @@ async function walk(toX, flip) {
   const c = $("char");
   c.classList.toggle("flip", !!flip);              // flip = walking left, towards the desk
   const frames = ART.walkFrames();
-  c.classList.toggle("walkart", frames.length > 0); // real walk frames: no waddle, mirror when walking right
+  c.classList.toggle("walkart", frames.length > 0); // real walk frames: no waddle
+  c.classList.toggle("mirror", frames.length > 0 && !frames[0].startsWith("wk-"));   // old frames: mirrored when walking right
   c.classList.remove("idle"); c.classList.add("walking", "moving");
   ART.walkIdx = 0; renderPose();
-  const stepper = frames.length ? setInterval(() => { ART.walkIdx++; renderPose(); }, 140) : null;
+  const stepper = frames.length ? setInterval(() => { ART.walkIdx++; renderPose(); }, frames[0].startsWith("wk-") ? 80 : 140) : null;
   await sleep(30);
   c.style.transform = `translateX(${toX}px)`;
   await sleep(2150);
   if (stepper) clearInterval(stepper);
-  c.classList.remove("walking", "moving", "flip", "walkart"); c.classList.add("idle");
+  c.classList.remove("walking", "moving", "flip", "walkart", "mirror"); c.classList.add("idle");
+  renderPose();
 }
 
 async function show(p) {
@@ -1008,7 +1481,7 @@ async function show(p) {
   if (isRoutine(p.type)) setMood(MOOD_BY_LEVEL[level]); else setMood("sassy");
   if (!s.onScreen) {
     await ART.ready;
-    chooseOutfit(p.type, level);          // helmet on / tucked / none, kept until he leaves
+    if (!LOOK.choose(p.type)) chooseOutfit(p.type, level);   // off duty: his own clothes · on duty: helmet on / tucked / none
     signal("show"); await sleep(350);
     $("char").style.transform = "translateX(270px)";
     await walk(0, true);          // walking left (towards the desk)
@@ -1016,6 +1489,7 @@ async function show(p) {
     s.onScreen = true;
   }
   renderPrompt(p.type, level);
+  if (LOOK.scene === "ember") EMBER.start();
   $("bubble").classList.add("show");
   s.busy = false;
   if (p.unsolicited) startAutoHide();       // no answer in 40 seconds: he quietly heads off
@@ -1035,6 +1509,7 @@ async function leave() {
   await walk(270, false);         // toddles off to the right
   s.onScreen = false; s.active = null; s.busy = false;
   document.body.dataset.type = "";
+  EMBER.stop(); LOOK.mode = "duty"; LOOK.scene = ""; LOOK.propFace = null; ART.special = null; document.body.dataset.look = "duty";
   signal("hide");
 }
 
@@ -1120,14 +1595,15 @@ $("menu").addEventListener("click", async (e) => {
   const s = Companion.state;
   $("menu").classList.remove("open"); stopAutoHide();
   if (s.active) s.active.engaged = true;
-  if (act === "quit") { s.busy = true; await say(pick(LINES.quit), "sad", 2200); $("bubble").classList.remove("show"); signal("quit"); return; }
+  if (act === "quit") { s.busy = true; await say(pick(LINES.quit), "crying", 2200); $("bubble").classList.remove("show"); signal("quit"); return; }
   if (act === "hours") return showHours();
   if (act === "dayoff") return clockOff();
   if (act === "lunch") return goLunch(true);
   if (act === "break") return startBreak("break", true);
   if (act === "call") {
     s.busy = true; s.pausedUntil = Companion.now() + 30 * 60000; s.pauseKind = "call"; signal("state");
-    await say(pick(LINES.call), "talk", 2200); return leave();
+    ART.special = "headphones"; LOOK.propFace = "wink";
+    await say(pick(LINES.call), "talk", 2400); return leave();
   }
 });
 
@@ -1139,22 +1615,227 @@ async function clockOff() {
   s.sched = null;                                   // every pending reminder and snooze is cancelled
   if (!s.shiftStartedAt) s.shiftStartedAt = t;
   s.shiftEndedAt = t; signal("state");
-  $("char").classList.add("waving");
-  await say(todayReport(t) + pick(LINES.endOfDay), "happy", 5200);
+  if (LOOK.mode !== "off" && ART.has("none", "clipboard")) {      // reads your hours off his clipboard
+    ART.special = "clipboard"; LOOK.propFace = "proud";
+    await say(todayReport(t), "happy", 4200);
+    ART.special = null; LOOK.propFace = null;
+    $("char").classList.add("waving");
+    await say(pick(LINES.endOfDay), "proud", 3000);
+  } else {
+    $("char").classList.add("waving");
+    await say(todayReport(t) + pick(LINES.endOfDay), "happy", 5200);
+  }
   $("char").classList.remove("waving");
   await leave();
 }
-async function startShift() {
+async function startShift(at, force) {
   const s = Companion.state; s.busy = true; stopAutoHide();
   const t = Companion.now();
+  if (onVacation(t) && !force && !onShift()) return vacWorkPrompt(at);
   const again = !!s.shiftEndedAt;
+  const back = !again && !s.shiftStartedAt && at && at < t - 60000 ? at : 0;   // "Started a while ago"
   s.shift = "on"; s.pausedUntil = 0; s.pauseKind = ""; s.onBreak = null; s.greet.done = true;
-  if (!s.shiftStartedAt) s.shiftStartedAt = t;
+  if (!s.shiftStartedAt) s.shiftStartedAt = back || t;
   s.shiftEndedAt = 0;
-  s.sched = newSched(t, 0);                         // a fresh plan from right now, whatever the time
+  s.sched = newSched(t, back ? (t - back) / 60000 : 0);   // a fresh plan; a backdated start counts the time already worked
+  if (back) s.sched.clockIn = back;
   signal("state");
-  await say(again ? `Back on shift? Fine, helmet's going back on. Hydrate.` : pick(LINES.shiftStart).replace("{T}", clock(t)), "happy", 2800);
+  if (LOOK.mode === "off") {                                // in his own clothes: off to get changed
+    await say(pick([`Back on shift? Right, give me a second to get changed.`, `Work mode. I'll go and find my helmet.`]), "happy", 2400);
+    return leave();
+  }
+  await say(again ? `Back on shift? Fine, helmet's going back on. Hydrate.` : back ? pick(LINES.backdated).replace("{T}", clock(back)) : pick(LINES.shiftStart).replace("{T}", clock(t)), "happy", 2800);
+  if (!again && ART.has("none", "clipboard")) {             // morning to-do list
+    ART.outfit = "none"; ART.special = "clipboard"; LOOK.propFace = "talk";
+    await say(pick(LINES.todo), "happy", 3800);
+    ART.special = null; LOOK.propFace = null;
+  }
   await leave();
+}
+function startedAgoPicker() {
+  const s = Companion.state; if (s.active) s.active.engaged = true; stopAutoHide();
+  const t = Companion.now(), lo = Math.max(atToday(t, "05:00"), t - 6 * 3600000);
+  $("text").textContent = `When did you start? I'll put it on the timesheet.`;
+  $("buttons").innerHTML = "";
+  const tp = timeStepper(Math.round((t - 30 * 60000) / 300000) * 300000, lo, t - 5 * 60000, "Started at ");
+  $("buttons").appendChild(tp.el);
+  addBtn("That's when I started", "primary", () => startShift(tp.get()));
+  addBtn("Never mind", "secondary", () => renderPrompt(s.active ? s.active.type : "greeting", 0));
+}
+// "Ember time": call Ash and Ember over just to hang out (from his bubble or the menu bar)
+async function emberTime() {
+  const s = Companion.state;
+  if (s.hidden) return;
+  for (let i = 0; i < 60 && s.busy; i++) await sleep(100);
+  if (s.onScreen && s.active && s.active.type === "emberHang") return;
+  if (s.onScreen) {                            // he pops off to fetch her (and change, if he's in uniform)
+    s.busy = true; stopAutoHide();
+    await say(LOOK.mode === "off" ? `Hang on, I'll go and get her.` : `Give me a second. I'll get changed and fetch her.`, "happy", 1600);
+    await leave(); await sleep(400);
+  }
+  return show({ type: "emberHang" });
+}
+/* ---------------- work apps off the clock (added Dec 2026) ----------------
+   The Mac side tells him the name of the app in front every 30 seconds (nothing is stored).
+   If a work app has been in front for a minute or more while you're not on shift, he says something:
+   on vacation it's the sunglasses; on a work morning he offers to clock you in; after you've
+   clocked off (or on a day off) he asks if you're really back at it. At most once every 20 minutes. */
+const WORKAPPS = { names: ["Microsoft Outlook", "Outlook", "Slack", "Microsoft Teams", "Teams", "zoom.us"], quietMinutes: 20, quickThing: 45 };
+Companion.frontApp = { name: "", since: 0 };
+Companion.blogApp = { on: false, since: 0 };
+Companion.setFrontApp = function (name) {
+  const f = Companion.frontApp, work = WORKAPPS.names.includes(name) ? name : "";
+  if (work !== f.name) { f.name = work; f.since = work ? Companion.now() : 0; }
+  // She's Up And Away Studio: your own project, so he cheers you on instead
+  const blog = /up\s*and\s*away\s*studio/i.test(String(name).replace(/[’']/g, "'")), b = Companion.blogApp;
+  if (blog !== b.on) { b.on = blog; b.since = blog ? Companion.now() : 0; }
+};
+// Off the clock with She's Up And Away Studio in front: a cheer once a day, then a break nudge every 90 minutes on it
+function maybeBlog(t) {
+  const s = Companion.state, b = Companion.blogApp;
+  if (!b.on || onShift() || s.onBreak || t - b.since < 3 * 60000) return false;
+  s.blog = s.blog && s.blog.key === ymd(t) ? s.blog : { key: ymd(t), cheered: false, nextBreak: 0 };
+  let type = null;
+  if (!s.blog.cheered) type = "blogCheer";
+  else if (t - b.since >= 90 * 60000 && t >= s.blog.nextBreak) type = "blogBreak";
+  if (!type || !mayAppear(t, false)) return false;
+  if (type === "blogCheer") s.blog.cheered = true; else s.blog.nextBreak = t + 90 * 60000;
+  s.appearances.push(t); s.lastAppearAt = t;
+  show({ type, unsolicited: true });
+  return true;
+}
+function workAppNow(t) { const f = Companion.frontApp; return f.name && t - f.since >= 55000 ? f.name.replace("Microsoft ", "").replace("zoom.us", "Zoom") : ""; }
+function maybeWorkApp(t, d) {
+  const s = Companion.state, app = workAppNow(t);
+  if (!app || onShift() || s.onBreak) return false;
+  s.workSpot = s.workSpot || { quietUntil: 0 };
+  if (t < s.workSpot.quietUntil || !mayAppear(t, false)) return false;
+  const vac = onVacation(t), workMorning = !vac && isWorkDay(d) && !s.shiftStartedAt && !s.greet.dayOff && t >= atToday(t, "07:00") && t < atToday(t, "20:00");
+  const type = vac ? "vacWorkApp" : workMorning ? "workSpotted" : "offClockWork";
+  s.workSpot.quietUntil = t + WORKAPPS.quietMinutes * 60000; s.workSpot.app = app;
+  s.appearances.push(t); s.lastAppearAt = t;
+  show({ type, unsolicited: true });
+  return true;
+}
+function renderWorkApp(type) {
+  const s = Companion.state, app = (s.workSpot && s.workSpot.app) || "work";
+  const text = (x) => { $("text").textContent = x; };
+  const quiet = (min) => { if (s.workSpot) s.workSpot.quietUntil = Companion.now() + min * 60000; };
+  if (type === "workSpotted") {
+    setMood("happy");
+    text(pick([`I see ${app}. Are we starting the shift?`, `${app}'s open. Want me to start the clock?`, `Morning! ${app} first thing? Let's get you clocked in.`]));
+    addBtn("Start my shift", "primary", () => startShift());
+    addBtn("Started a while ago", "secondary", () => startedAgoPicker());
+    addBtn("Just checking something", "secondary", () => { quiet(WORKAPPS.quickThing); dismiss(`Okay. Just a peek, though.`, "suspicious"); });
+    return true;
+  }
+  if (type === "offClockWork") {
+    const dayOff = s.greet.dayOff || !isWorkDay(new Date(Companion.now()));
+    setMood("suspicious");
+    text(dayOff ? pick([`${app}? On your day off?`, `It's your day off and that's ${app}. Explain.`])
+                : pick([`Thought we clocked off? That's ${app}.`, `${app}, after hours? I saw that.`, `We clocked off, ${N}. Why is ${app} open?`]));
+    addBtn("I'm back on shift", "primary", () => startShift());
+    addBtn("Just a quick thing", "secondary", () => { quiet(WORKAPPS.quickThing); dismiss(pick([`Quick. I'm timing you.`, `Five minutes. Then close it.`]), "unimpressed"); });
+    addBtn("Closing it now", "secondary", () => { outcome("completed"); dismiss(pick([`Good. Whatever it is can wait.`, `That's my girl.`, `Proud of you. Feet up.`]), "proud"); });
+    return true;
+  }
+  if (type === "blogCheer") {
+    setMood("proud"); LOOK.shades = "head";
+    $("text").textContent = pick([`Blog's looking good. Just blink occasionally.`, `She's Up And Away time? Love that you're making things.`, `Writing on holiday? That counts as fun. Carry on.`, `This is the good kind of screen time. Carry on, boss.`].filter((x) => onVacation() || !/holiday/.test(x)));
+    addBtn("Thanks, Ash 💛", "primary", () => dismiss(pick([`Go on, then. I'll be your biggest reader.`, `Make something brilliant.`]), "love"));
+    return true;
+  }
+  if (type === "blogBreak") {
+    setMood("happy"); LOOK.body = "stretch";
+    $("text").textContent = pick([`You've been on the blog for an hour and a half. Love it. Love it more with a break in the middle.`, `Great work. Now stand up, stretch, and look at something that isn't pixels.`, `This is the good kind of screen time. Still, stretch.`]);
+    addBtn("Taking a break ✓", "primary", () => { Companion.blogApp.since = Companion.now(); outcome("completed"); dismiss(pick([`Good. The blog will still be there.`, `That's my girl.`]), "proud"); });
+    addBtn("Nearly done", "secondary", () => { if (Companion.state.blog) Companion.state.blog.nextBreak = Companion.now() + 30 * 60000; dismiss(`Thirty minutes. Then a break.`, "unimpressed"); });
+    return true;
+  }
+  if (type === "vacWorkApp") {
+    setMood("suspicious"); vacLook(2);
+    text(app === "Outlook" ? pick([`Is that Outlook? On MY holiday?`, `Your out-of-office is perfectly capable of handling this.`]) : app === "Slack" ? pick([`Slack can survive without you. I checked.`, `Is that Slack? We discussed this before we left.`]) : pick([`Absolutely not. Close it.`, `I'm going to pretend I didn't just see that.`, `Whatever it is, it'll still be urgent next week.`]));
+    addBtn("Closing it now 🌴", "primary", () => { LOOK.shades = "on"; LOOK.body = "neutral"; outcome("completed"); dismiss(pick([`Close it and I'll forget this ever happened. Mostly.`, `Sunglasses back on. Crisis averted.`]), "happy"); });
+    addBtn("It's urgent, honestly", "secondary", () => { quiet(WORKAPPS.quickThing); dismiss(pick([`Fine. But I'm watching.`, `Five minutes. The duck is timing you.`]), "unimpressed"); });
+    return true;
+  }
+  return false;
+}
+function isValentines() { return ymd(Companion.now()).slice(5) === "02-14"; }
+// Special days: a balloon cluster on your birthday, the heart balloon on Valentine's Day
+function specialBalloon() { return isMyBirthday() ? "bday" : isValentines() ? "heart" : null; }
+function isMyBirthday() { return !!EVE.myBirthday && ymd(Companion.now()).slice(5) === EVE.myBirthday; }
+
+/* evening visits: what he says and the buttons */
+function renderEvening(type) {
+  const s = Companion.state, lvl = s.active ? s.active.level : 0, T = (k) => pick(LINES[k]);
+  const text = (x) => { $("text").textContent = x; };
+  const later = (k, min, line, mood) => async () => { s.busy = true; stopAutoHide(); eveSnooze(k, min); outcome("snoozed"); await say(line, mood || "happy", 2200); await leave(); };
+  const done = (k, line, mood, special) => async () => {
+    s.busy = true; stopAutoHide(); eveDone(k); outcome("completed");
+    if (special) { ART.special = special; $("char").classList.add("waving"); }
+    await say(line, mood || "happy", 2400);
+    $("char").classList.remove("waving"); ART.special = null;
+    await leave();
+  };
+  if (type === "ember") {
+    setMood("happy"); text(T("ember"));
+    addBtn("Pet Ember 🐾", "primary", async () => {
+      s.busy = true; stopAutoHide(); eveDone("ember"); outcome("completed");
+      $("buttons").innerHTML = ""; text(T("emberPet"));
+      await EMBER.pet(); await sleep(400); text(T("emberBye")); await sleep(1600); await leave();
+    });
+    addBtn("Hi Ember 💛", "secondary", async () => { s.busy = true; stopAutoHide(); eveDone("ember"); outcome("completed"); await say(T("emberBye"), "happy", 1800); await leave(); });
+    return true;
+  }
+  if (type === "emberHang") {                // you asked for them: they stay until you say bye
+    setMood("happy"); text(T("emberHang"));
+    addBtn("Pet Ember 🐾", "primary", async () => {
+      if (s.busy) return; s.busy = true; text(T("emberPet"));
+      await EMBER.pet(); EMBER.start(); s.busy = false;
+    });
+    addBtn("Bye, you two 💛", "secondary", async () => { s.busy = true; EMBER.stop(); await say(T("emberHangBye"), "happy", 1800); await leave(); });
+    return true;
+  }
+  if (type === "eveningWater") {
+    LOOK.body = "mug"; setMood("happy"); text(T("eveningWater"));
+    addBtn("Drank it ✓", "primary", done("eveningWater", T("eveWaterDone"), "happy", "cheers"));
+    addBtn("Not tonight", "secondary", async () => { s.busy = true; stopAutoHide(); eveDone("eveningWater"); outcome("dismissed"); await say(T("eveWaterNo"), "eyeroll", 2000); await leave(); });
+    return true;
+  }
+  if (type === "tracker") {
+    setMood(lvl ? "suspicious" : "happy"); text(lvl ? `Back with the register. CG University and the tracker emails: done?` : T("tracker"));
+    const tm = birthdaysOn(Companion.now() + 864e5);
+    if (tm.length) $("text").textContent += ` Oh, and it's ${names(tm)}'s birthday tomorrow.`;
+    addBtn("All done ✓", "primary", done("tracker", T("trackerDone"), "proud"));
+    if (EVE.trackerUrl) addBtn("🎓 Open tracker", "secondary", () => { openLink(EVE.trackerUrl); text(`Opened it. Tell me when you're done.`); setMood("happy"); });
+    addBtn("Later (30 min)", "secondary", later("tracker", 30, T("trackerLater"), "unimpressed"));
+    return true;
+  }
+  if (type === "windDown") {
+    setMood("sleepy"); text(T("windDown"));
+    addBtn("Winding down 📖", "primary", done("windDown", T("windDownYes"), "love"));
+    addBtn("10 more minutes", "secondary", later("windDown", 10, T("windDownLater"), "unimpressed"));
+    return true;
+  }
+  if (type === "lightsOut") {
+    setMood(["yawn", "annoyed", "angry", "angry"][lvl]); LOOK.body = lvl >= 2 ? "neutral" : "stretch";
+    text(lvl ? LINES.lightsOutLater[Math.min(lvl, 3)] + " Bed." : T("lightsOut"));
+    addBtn("Going to bed 🌙", "primary", done("lightsOut", T("goodnight"), "sleepy"));
+    if (lvl < 3) addBtn("15 more minutes", "secondary", later("lightsOut", 15, LINES.lightsOutLater[Math.min(lvl, 2)], ["unimpressed", "annoyed", "angry"][lvl]));
+    return true;
+  }
+  if (type === "birthday") {
+    const e = eveState(Companion.now()), who = birthdaysOn(Companion.now()).filter((n) => !e.bdaysDone.includes("|" + n));
+    setMood("happy"); LOOK.body = "wave";
+    text(pick(LINES.birthday).replace("{N}", names(who) || "someone"));
+    const markAll = () => { e.bdaysDone += who.map((n) => "|" + n).join(""); };
+    addBtn("Sent ✓", "primary", async () => { markAll(); await done("birthday", T("birthdayDone"), "proud")(); });
+    addBtn("Remind me later", "secondary", later("birthday", 120, `Two hours. I'll be back.`, "happy"));
+    addBtn("Got it", "secondary", async () => { markAll(); await done("birthday", `Okay. Don't forget.`, "wink")(); });
+    return true;
+  }
+  return false;
 }
 /* ---------------- menu bar commands (from Ash's icon in the Mac menu bar) ---------------- */
 const clock = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
@@ -1173,6 +1854,8 @@ Companion.command = async function (act) {
   const s = Companion.state;
   if (s.hidden && act !== "quit") return;      // the Mac side shows him first for anything that needs him
   if (act === "summon") return Companion.summon();
+  if (act === "ember") return emberTime();
+  if (act === "vacation") return vacationPicker();
   if (act === "away") {                     // send him off right now, no telling-off (not counted as done)
     if (!s.onScreen) return;
     for (let i = 0; i < 60 && s.busy; i++) await sleep(100);
@@ -1188,13 +1871,13 @@ Companion.command = async function (act) {
   }
   if (act === "lunch") { if (!onShift() || s.onBreak) return; await appear(); return goLunch(true); }
   if (act === "break") { if (!onShift() || s.onBreak) return; await appear(); return startBreak("break", true); }
-  if (act === "call")  { pauseFor(30, "call");  await appear(); await say(pick(LINES.call), "talk", 2200); return leave(); }
+  if (act === "call")  { pauseFor(30, "call");  await appear(); LOOK.mode = "duty"; ART.special = "headphones"; LOOK.propFace = "wink"; await say(pick(LINES.call), "talk", 2400); return leave(); }
   if (act === "back")  { await appear(); return backFromBreak(); }
   if (act === "clockoff") { await appear(); return clockOff(); }
   if (act === "start")    { await appear(); return startShift(); }
   if (act === "hours")    { await appear(); s.busy = false; return showHours(); }
   if (act === "quit") {
-    if (s.onScreen) { s.busy = true; await say(pick(LINES.quit), "sad", 2200); $("bubble").classList.remove("show"); }
+    if (s.onScreen) { s.busy = true; await say(pick(LINES.quit), "crying", 2200); $("bubble").classList.remove("show"); }
     signal("quit");
   }
 };
