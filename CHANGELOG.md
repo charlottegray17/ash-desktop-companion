@@ -4,17 +4,20 @@
 
 ### New
 - **Off-duty check-ins.** Ash now comes by on his own after I clock off (or from 10:00 on a day off): after every hour of screen time he pops in with a "Hey, how's it going?", brings Ember (and gives her a fuss), reminds me to drink some water, or asks about my life-tracker email. Wind-down and lights out still happen on time.
-- **Read with Ash & Ember.** A new menu bar option: he sits down in his pyjamas with his book and Ember asleep in his lap, and stays until I say goodnight.
+- **Read with Ash & Ember.** A new menu bar option: he sits down in his pyjamas with his book and Ember asleep in his lap, and stays until I say goodnight. After a moment his speech bubble tucks away and a little 🌙 button waits by his head; tap it to say goodnight. Saying "Winding down" at wind-down does the same.
 - **A friendlier call-over.** Calling him over off duty starts with "Hey you! How's it going?" and Ember time, not "Want me back on shift?"
 
 ### Improved
+- **More of his faces.** He rolls his eyes or looks unimpressed when you finally do the thing he had to ask for twice ("Was that so hard?"), then softens. Saying "not yet" gets a suspicious look before he gets cross. A big day at clock-off (9 hours or more) gets heart eyes and "Look at everything you did today", then a concerned "Go and rest". He's sleepy in early mornings, winks and laughs on evening check-ins, and his faces now show under the helmet and while he holds his water bottle too.
+- **No speech bubble for long stays.** Reading and Ember time are just him (and her), until "Send Ash away for now" in the menu bar.
+- **Reminders wait longer.** He now stays about two and a half minutes before quietly heading off, instead of 40 seconds.
 - The Christmas jumper stays on for the whole of December.
 - The menu bar is tidier: Ash's Corner (the perch scene) is retired, since he now visits instead.
 
 ### Fixed
 - The poolside cocktail umbrella sits in front of his face again, and stray white bits next to the glass are gone.
 - The tops of his happy-hour beers are back (the foam had been trimmed off), and the beer now comes all the way up to the foam.
-- Hanging out with Ember, he now strokes her every so often by himself.
+- Hanging out with Ember, he now strokes her every so often by himself, and the speech bubble tucks away so they just hang out quietly. "👋 Send Ash away for now" in the menu bar says goodbye; clicking on Ash gives Ember a stroke.
 - In the sunglasses-of-judgement pose his hand has its outline again and sits neatly on top of the sunglasses, so it no longer looks like it's growing out of his face.
 - No more moustache corners peeking out when he yawns.
 - No hair poking out of the top of the Santa hat.
