@@ -1820,12 +1820,12 @@ function settleIn(ms, moon = true) {
     $("bubble").classList.remove("show"); if (moon) $("nightBtn").classList.add("show");
   }, ms);
 }
-// While they're hanging out with the bubble tucked away, a click on Ash brings it back for a moment
-$("char").addEventListener("click", () => {
+// While they're hanging out with the bubble tucked away, clicking on Ash gives Ember a stroke
+$("char").addEventListener("click", async () => {
   const s = Companion.state, a = s.active;
-  if (!a || !a.settled || !s.onScreen || $("bubble").classList.contains("show")) return;
-  $("bubble").classList.add("show"); $("nightBtn").classList.remove("show");
-  settleIn(8000, a.type !== "emberHang");
+  if (!a || !a.settled || !s.onScreen || s.busy || a.type !== "emberHang" || LOOK.scene !== "ember") return;
+  s.busy = true; await EMBER.pet(); s.busy = false;
+  if (s.active === a && LOOK.scene === "ember") EMBER.start();
 });
 async function goodnight() {
   const s = Companion.state; if (s.busy) return;

@@ -14,7 +14,7 @@
 ### Fixed
 - The poolside cocktail umbrella sits in front of his face again, and stray white bits next to the glass are gone.
 - The tops of his happy-hour beers are back (the foam had been trimmed off), and the beer now comes all the way up to the foam.
-- Hanging out with Ember, he now strokes her every so often by himself, and the speech bubble tucks away so they just hang out quietly. "👋 Send Ash away for now" in the menu bar says goodbye; clicking on Ash brings the bubble back for a moment.
+- Hanging out with Ember, he now strokes her every so often by himself, and the speech bubble tucks away so they just hang out quietly. "👋 Send Ash away for now" in the menu bar says goodbye; clicking on Ash gives Ember a stroke.
 - In the sunglasses-of-judgement pose his hand has its outline again and sits neatly on top of the sunglasses, so it no longer looks like it's growing out of his face.
 - No more moustache corners peeking out when he yawns.
 - No hair poking out of the top of the Santa hat.
