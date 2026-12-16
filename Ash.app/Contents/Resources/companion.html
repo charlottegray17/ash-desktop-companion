@@ -1809,15 +1809,24 @@ function isValentines() { return ymd(Companion.now()).slice(5) === "02-14"; }
 // Special days: a balloon cluster on your birthday, the heart balloon on Valentine's Day
 function specialBalloon() { return isMyBirthday() ? "bday" : isValentines() ? "heart" : null; }
 // Reading together: after a moment the bubble tucks away and a little moon waits by his head
-function settleIn(ms) {
+function settleIn(ms, moon = true) {
   const s = Companion.state, me = s.active;
-  if (me) me.engaged = true;
+  if (me) { me.engaged = true; me.settled = true; }
   stopAutoHide();
-  setTimeout(() => {
-    if (s.active !== me || !s.onScreen || s.busy) return;
-    $("bubble").classList.remove("show"); $("nightBtn").classList.add("show");
+  clearTimeout(settleIn.t);
+  settleIn.t = setTimeout(() => {
+    if (s.active !== me || !s.onScreen) return;
+    if (s.busy) return settleIn(1500, moon);
+    $("bubble").classList.remove("show"); if (moon) $("nightBtn").classList.add("show");
   }, ms);
 }
+// While they're hanging out with the bubble tucked away, a click on Ash brings it back for a moment
+$("char").addEventListener("click", () => {
+  const s = Companion.state, a = s.active;
+  if (!a || !a.settled || !s.onScreen || $("bubble").classList.contains("show")) return;
+  $("bubble").classList.add("show"); $("nightBtn").classList.remove("show");
+  settleIn(8000, a.type !== "emberHang");
+});
 async function goodnight() {
   const s = Companion.state; if (s.busy) return;
   s.busy = true; $("nightBtn").classList.remove("show"); $("bubble").classList.add("show");
@@ -1886,9 +1895,10 @@ function renderEvening(type) {
       fuss();
     }, 15000 + Math.random() * 25000);
     fuss();
+    settleIn(4500, false);                      // no big bubble: they just hang out until "Send Ash away" in the menu bar
     addBtn("Pet Ember 🐾", "primary", async () => {
       if (s.busy) return; s.busy = true; text(T("emberPet"));
-      await EMBER.pet(); EMBER.start(); s.busy = false;
+      await EMBER.pet(); EMBER.start(); s.busy = false; settleIn(4000, false);
     });
     addBtn("Bye, you two 💛", "secondary", async () => { s.busy = true; EMBER.stop(); await say(T("emberHangBye"), "happy", 1800); await leave(); });
     return true;
@@ -1972,7 +1982,8 @@ Companion.command = async function (act) {
       if (isRoutine(a.type)) routineSkipped(a.type, a);
       else if (a.type === "lunch" && s.sched) { s.sched.lunch.dueAt = Companion.now() + CONFIG.lunchFollowUpMinutes * 60000; s.sched.lunch.chosen = false; }
     }
-    await say(pick(LINES.away), "sad", 1500);
+    if (a && a.settled) { $("nightBtn").classList.remove("show"); $("bubble").classList.add("show"); }
+    await say(a && a.type === "emberHang" ? pick([`Say bye, Ember! See you later.`, `Right, back to her spot by the radiator. Bye!`]) : a && a.settled ? pick([`Night night. Sleep well.`, `Goodnight. Ember says goodnight too.`]) : pick(LINES.away), a && a.settled ? "happy" : "sad", 1500);
     return leave();
   }
   if (act === "lunch") { if (!onShift() || s.onBreak) return; await appear(); return goLunch(true); }
