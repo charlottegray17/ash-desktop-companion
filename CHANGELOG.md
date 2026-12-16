@@ -8,6 +8,9 @@
 - **A friendlier call-over.** Calling him over off duty starts with "Hey you! How's it going?" and Ember time, not "Want me back on shift?"
 
 ### Improved
+- **More of his faces.** He rolls his eyes or looks unimpressed when you finally do the thing he had to ask for twice ("Was that so hard?"), then softens. Saying "not yet" gets a suspicious look before he gets cross. A big day at clock-off (9 hours or more) gets heart eyes and "Look at everything you did today", then a concerned "Go and rest". He's sleepy in early mornings, winks and laughs on evening check-ins, and his faces now show under the helmet and while he holds his water bottle too.
+- **No speech bubble for long stays.** Reading and Ember time are just him (and her), until "Send Ash away for now" in the menu bar.
+- **Reminders wait longer.** He now stays about two and a half minutes before quietly heading off, instead of 40 seconds.
 - The Christmas jumper stays on for the whole of December.
 - The menu bar is tidier: Ash's Corner (the perch scene) is retired, since he now visits instead.
 

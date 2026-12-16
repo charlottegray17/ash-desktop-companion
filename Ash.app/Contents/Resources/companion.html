@@ -187,6 +187,7 @@ body[data-mood="furious"] #char.idle #figure { animation: fume .28s ease-in-out 
 /* off-duty Ash: an outfit body, then his face, then hat / sunglasses / headphones on top (all on the same canvas) */
 #figure img.lay { z-index: 1; transition: none; }
 #figure img.lay.face { z-index: 1; }
+#figure[data-outfit="helmet"] img.lay.face { clip-path: inset(26% 0 0 0); }   /* faces sit under the helmet brim */
 #figure img.lay.top { z-index: 2; }
 #figure[data-hat="1"] #locks, #figure[data-phones="1"] #locks { display: none; }
 /* Ember's tail swish (a cut-out layer that swings from its base) */
@@ -285,7 +286,7 @@ const CONFIG = {
   // While you're on lunch or a break, he checks you're back after this long, then every 30 minutes
   backCheckLunch: 60, backCheckBreak: 30, backCheckAgain: 30,
   // The rules every unsolicited visit goes through
-  minGapMinutes: 20, maxPerHour: 3, autoHideSeconds: 40,
+  minGapMinutes: 20, maxPerHour: 3, autoHideSeconds: 150,
   combineWithinMinutes: 5,             // stretch and water due this close together become one visit
 };
 
@@ -338,6 +339,7 @@ const LINES = {
     combo:   [`Stretched AND hydrated. Overachiever.`, `Both? In one go? I'm putting you up for a medal.`],
     quick:   [`First time of asking? Oh. Oh, I think I'm in love.`, `Look at you, doing it straight away. Be still, my heart.`, `No arguing, no "not yet"... I need a minute. That was beautiful.`],
     late:    [`FINALLY. Was that so hard? Don't answer that.`, `Thank you. I'll be lowering my blood pressure now.`, `Crisis averted. I'm putting this in the incident report.`],
+    mid:     [`See? That wasn't so bad, was it?`, `There we go. Was that really so hard?`, `Mm-hm. Next time, the first time, yeah?`, `Thank you. I'll stop glaring now. Mostly.`],
   },
   notYet: [
     `Fine. I'll be back in a few. I always come back.`,
@@ -372,6 +374,7 @@ const LINES = {
   stillOut: [`Enjoy it. I'll check again in half an hour.`, `Good. Take your time. Back in 30 to check.`],
   skip: [`Fine, skipping this one. I'll catch you next time.`, `Okay. Next time, though.`],
   waterNotNow: [`Not now? Okay. But I'm watching that glass.`, `Fine. Next time I'm bringing the bottle myself.`],
+  endOfDayBig: [`{H} hours?! Look at everything you did today. I'm in awe.`, `{H} hours. Honestly? Heroic. Look at you go.`, `Wow. {H} hours. That's a full shift and then some. I'm so proud of you.`],
   endOfDay: [`Shift over. Proud of you. Laptop shut, feet up, and don't you dare check Slack.`,
              `Clocking off? Good. Whatever's left can wait till tomorrow. I'll be here when you're back.`,
              `That's a wrap. You did good today. Same time tomorrow, partner.`],
@@ -466,6 +469,7 @@ const META = {
   birthday:   { icon: "🎂", tag: "Birthday" },
 };
 const MOOD_BY_LEVEL = ["sassy", "annoyed", "angry", "furious"];
+const REPLY_MOOD = ["suspicious", "unimpressed", "annoyed", "angry"];   // his face when you say "not yet"
 
 /* ----------------------------------------------------------------- */
 const $ = (id) => document.getElementById(id);
@@ -1260,7 +1264,8 @@ function renderPose() {
   let want = wantedPose();
   if (LOOK.mode === "off" && LOOK.ready) { for (const img of Object.values(ART.have)) img.classList.remove("on"); ART.shown = null; return LOOK.render(want); }
   if (PROPS.includes(want) && ART.has("none", want)) ART.outfit = "none";
-  const faceWanted = FACE_ONLY.includes(want) ? want : PROPS.includes(want) ? LOOK.propFace : null;
+  const curMood = document.body.dataset.mood || "";
+  const faceWanted = FACE_ONLY.includes(want) ? want : PROPS.includes(want) ? LOOK.propFace : (want === "water-bottle" && FACE_ONLY.includes(curMood)) ? curMood : null;
   // Getting cross needs the gear: if this outfit can't show it, he suits up (helmet on).
   const gear = want.startsWith("hose") || want === "angry" || want === "furious";
   if (gear && ART.resolve(ART.outfit, want) === "neutral" && ART.usable("helmet") && ART.resolve("helmet", want) !== "neutral") ART.outfit = "helmet";
@@ -1272,7 +1277,7 @@ function renderPose() {
   for (const [n, img] of Object.entries(ART.have)) img.classList.toggle("on", n === name);
   ART.shown = name;
   // a new face (proud, crying, wink…) on top of his calm firefighter body
-  const faceOK = faceWanted && ART.outfit !== "helmet" && ["neutral", "clipboard", "headphones", "bday", "heart"].includes(pose);
+  const faceOK = faceWanted && ["neutral", "water-bottle", "clipboard", "headphones", "bday", "heart"].includes(pose);
   LOOK.duty(faceOK ? faceWanted : null);
   const tip = ART.nozzle[name] || ART.nozzle[pose];
   if (tip) { $("nozzleTip").setAttribute("cx", tip[0]); $("nozzleTip").setAttribute("cy", tip[1]); }
@@ -1437,7 +1442,7 @@ function renderPrompt(type, level) {
     return lunchButtons();
   }
   if (type === "greeting") {
-    setMood("happy"); $("text").textContent = pick(LINES.greeting);
+    setMood(new Date(Companion.now()).getHours() < 8 ? pick(["sleepy", "yawn"]) : pick(["happy", "happy", "wink"])); $("text").textContent = pick(LINES.greeting);
     if (isMyBirthday()) $("text").textContent = pick(LINES.myBirthday) + " Starting your shift?";
     else if (isValentines()) $("text").textContent = pick(LINES.valentine) + " Starting your shift?";
     else if (vacation() && vacation().to === ymd(Companion.now() - 864e5)) $("text").textContent = `Welcome back, ${N}. I've ironed your uniform. Ready to start your shift?`;
@@ -1530,9 +1535,10 @@ async function show(p) {
   }
   renderPrompt(p.type, level);
   if (LOOK.scene === "ember") EMBER.start();
-  $("bubble").classList.add("show");
+  if (QUIET_STAYS.includes(p.type)) { if (s.active) { s.active.engaged = true; s.active.settled = true; } }   // just there; send him off from the menu bar
+  else $("bubble").classList.add("show");
   s.busy = false;
-  if (p.unsolicited) startAutoHide();       // no answer in 40 seconds: he quietly heads off
+  if (p.unsolicited) startAutoHide();       // no answer in a couple of minutes: he quietly heads off
 }
 
 async function say(text, mood, ms) {
@@ -1560,10 +1566,15 @@ async function onDone(type) {                   // "Stretched ✓", "Drank it �
   const quick = lvl === 0 && a && Companion.now() - a.shownAt < 20000;
   if (quick && Math.random() < 0.5) {             // first time of asking, and fast: he's smitten
     await say(pick(LINES.done.quick), "love", 2800);
+  } else if (lvl >= 1) {                          // he had to ask more than once: a look first, then he softens
+    const line = pick(lvl >= 2 ? LINES.done.late : LINES.done.mid);
+    const face = /FINALLY|so hard|first time/i.test(line) ? "eyeroll" : /blood pressure|glaring/i.test(line) ? "relieved" : /incident/i.test(line) ? "smug" : "unimpressed";
+    await say(line, face, 2400);
+    await say(pick([`…Okay. Thank you.`, `Proud of you. A bit.`, `Right. Carry on.`, `Good. Back to it.`]), lvl >= 2 ? "relieved" : "proud", 1400);
   } else {
     ART.special = lvl >= 2 ? null : { water: "cheers", stretch: "stretch", combo: "cheers" }[type] || null;
     $("char").classList.add("waving");
-    await say(lvl >= 2 ? pick(LINES.done.late) : pick(LINES.done[type] || LINES.done.water), "happy", 2600);
+    await say(pick(LINES.done[type] || LINES.done.water), pick(["happy", "happy", "proud"]), 2600);
     $("char").classList.remove("waving"); ART.special = null;
   }
   await leave();
@@ -1575,7 +1586,7 @@ async function onStretchLater() {
   const sc = s.sched, lvl = s.active ? s.active.level : 0;
   if (sc) { sc.stretchSnoozeAt = Companion.now() + CONFIG.stretchSnoozeMinutes * 60000; sc.level.stretch = Math.min(3, sc.level.stretch + 1); }
   outcome("snoozed");
-  await say(LINES.notYet[Math.min(lvl, 3)].replace(/in a few|in TWO minutes/, "in ten minutes"), MOOD_BY_LEVEL[Math.max(1, lvl)], 2400);
+  await say(LINES.notYet[Math.min(lvl, 3)].replace(/in a few|in TWO minutes/, "in ten minutes"), REPLY_MOOD[Math.min(lvl, 3)], 2400);
   await leave();
 }
 // Combined visit, "Not yet": the stretch comes back in 10 minutes, the water waits for its next regular time
@@ -1587,7 +1598,7 @@ async function onComboLater() {
     sc.nextWater = (a && a.workAtShow != null ? a.workAtShow : sc.workMin) + CONFIG.waterEvery; sc.level.water = Math.min(3, sc.level.water + 1);
   }
   outcome("snoozed");
-  await say(LINES.notYet[Math.min(lvl, 3)].replace(/in a few|in TWO minutes/, "in ten minutes"), MOOD_BY_LEVEL[Math.max(1, lvl)], 2400);
+  await say(LINES.notYet[Math.min(lvl, 3)].replace(/in a few|in TWO minutes/, "in ten minutes"), REPLY_MOOD[Math.min(lvl, 3)], 2400);
   await leave();
 }
 // Combined visit, "Just water": water done, the stretch comes back in 10 minutes
@@ -1611,7 +1622,7 @@ async function onSkip(type) {
     await say(pick([`Right. You leave me no choice.`, `Not now? NOT NOW? Stand back.`, `Hydration by force it is, then.`]), MOOD_BY_LEVEL[Math.max(2, lvl)], 900);
     await spray(2200);
   }
-  await say(pick(type === "water" ? LINES.waterNotNow : LINES.skip), MOOD_BY_LEVEL[Math.max(1, lvl)], 2200);
+  await say(pick(type === "water" ? LINES.waterNotNow : LINES.skip), lvl >= 1 ? MOOD_BY_LEVEL[lvl] : pick(["eyeroll", "unimpressed"]), 2200);
   await leave();
 }
 
@@ -1655,12 +1666,16 @@ async function clockOff() {
   s.sched = null;                                   // every pending reminder and snooze is cancelled
   if (!s.shiftStartedAt) s.shiftStartedAt = t;
   s.shiftEndedAt = t; signal("state");
+  const hrs = (t - s.shiftStartedAt) / 3600000;
+  const big = hrs >= 9, short = hrs < 5;
   if (LOOK.mode !== "off" && ART.has("none", "clipboard")) {      // reads your hours off his clipboard
-    ART.special = "clipboard"; LOOK.propFace = "proud";
+    ART.special = "clipboard"; LOOK.propFace = big ? "lookdown" : "proud";
     await say(todayReport(t), "happy", 4200);
+    if (big) { LOOK.propFace = "love"; await say(pick(LINES.endOfDayBig).replace("{H}", Math.floor(hrs)), "love", 3600); }
     ART.special = null; LOOK.propFace = null;
+    await say(big ? pick([`Now: laptop shut, feet up. You've earned it twice over.`, `Go and rest. I mean it. I'll be checking.`]) : pick(LINES.endOfDay), big ? "concerned" : short ? "happy" : "proud", 3000);
     $("char").classList.add("waving");
-    await say(pick(LINES.endOfDay), "proud", 3000);
+    await say(pick([`See you tomorrow!`, `Night shift's all yours, Ember.`, `Off you go!`]), "happy", 1300);
   } else {
     $("char").classList.add("waving");
     await say(todayReport(t) + pick(LINES.endOfDay), "happy", 5200);
@@ -1810,7 +1825,9 @@ function pickPep() {
 function isValentines() { return ymd(Companion.now()).slice(5) === "02-14"; }
 // Special days: a balloon cluster on your birthday, the heart balloon on Valentine's Day
 function specialBalloon() { return isMyBirthday() ? "bday" : isValentines() ? "heart" : null; }
-// Reading together: after a moment the bubble tucks away and a little moon waits by his head
+// Long stays (reading, Ember time) come with no speech bubble: "Send Ash away for now" in the menu bar ends them
+const QUIET_STAYS = ["readHang", "emberHang"];
+// Reading together: after a moment the bubble tucks away
 function settleIn(ms, moon = true) {
   const s = Companion.state, me = s.active;
   if (me) { me.engaged = true; me.settled = true; }
@@ -1875,7 +1892,7 @@ function renderEvening(type) {
     return true;
   }
   if (type === "offHello") {                 // just checking in
-    setMood("happy"); if (Math.random() < 0.5) LOOK.body = "wave";
+    setMood(pick(["happy", "happy", "wink", "laughing"])); if (Math.random() < 0.5) LOOK.body = "wave";
     text(T("offHello"));
     addBtn("All good 💛", "primary", () => { outcome("completed"); dismiss(T("offBye"), "happy"); });
     addBtn("🐈 Bring Ember", "secondary", () => emberTime());
@@ -1885,7 +1902,7 @@ function renderEvening(type) {
   if (type === "readHang") {                 // reading together: stays until you say goodnight
     setMood("happy"); text(T("readHang"));
     addBtn("Goodnight, you two 🌙", "primary", () => goodnight());
-    settleIn(4500);
+    settleIn(4500, false);
     return true;
   }
   if (type === "emberHang") {                // you asked for them: they stay until you say bye
@@ -1897,7 +1914,7 @@ function renderEvening(type) {
       fuss();
     }, 15000 + Math.random() * 25000);
     fuss();
-    settleIn(4500, false);                      // no big bubble: they just hang out until "Send Ash away" in the menu bar
+    settleIn(4500, false);
     addBtn("Pet Ember 🐾", "primary", async () => {
       if (s.busy) return; s.busy = true; text(T("emberPet"));
       await EMBER.pet(); EMBER.start(); s.busy = false; settleIn(4000, false);
@@ -1930,7 +1947,7 @@ function renderEvening(type) {
       if (s.active) s.active.engaged = true;
       text(T("windDownYes")); $("buttons").innerHTML = "";
       addBtn("Goodnight, you two 🌙", "primary", () => goodnight());
-      settleIn(3500);
+      settleIn(3000, false);
     });
     addBtn("10 more minutes", "secondary", later("windDown", 10, T("windDownLater"), "unimpressed"));
     return true;
