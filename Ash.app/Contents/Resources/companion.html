@@ -147,11 +147,13 @@ body[data-level="3"] #text { font-weight: 750; color: #8E120E; }
 /* reading together: a small moon button by his head instead of the speech bubble */
 #nightBtn {
   position: absolute; top: 40px; right: 6px; z-index: 8; width: 38px; height: 38px; border-radius: 50%;
-  border: 0; background: #fff; box-shadow: 0 3px 12px rgba(20,30,60,.22); font-size: 19px; line-height: 38px; text-align: center;
+  border: 1.5px solid rgba(150,205,255,.9); background: rgba(30,60,130,.38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  box-shadow: 0 0 10px rgba(120,185,255,.35); display: flex; align-items: center; justify-content: center;
   cursor: pointer; padding: 0; opacity: 0; transform: scale(.6); transition: opacity .25s ease, transform .25s ease; pointer-events: none;
 }
 #nightBtn.show { opacity: 1; transform: none; pointer-events: auto; }
-#nightBtn:hover { transform: scale(1.08); }
+#nightBtn:hover { transform: scale(1.08); box-shadow: 0 0 14px rgba(140,200,255,.55); }
+#nightBtn svg { width: 22px; height: 22px; display: block; }
 #fx { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 
 /* walking: bob + a little waddle (there are no walk frames yet) */
@@ -241,7 +243,7 @@ body[data-mood="furious"] #figure[data-outfit="helmet"] #siren { display: inline
 
   <svg id="spray"></svg>
   <div id="char" class="idle" aria-label="Ash the firefighter">
-    <button id="nightBtn" title="Goodnight, you two" aria-label="Goodnight">🌙</button>
+    <button id="nightBtn" title="Goodnight, you two" aria-label="Goodnight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.2a8.8 8.8 0 1 0 5.3 15.1A7.4 7.4 0 0 1 15.5 3.2z" fill="#d6ebff"/></svg></button>
     <div id="shadow"></div>
     <div id="body-bob">
       <div id="figure" data-outfit="tucked">
