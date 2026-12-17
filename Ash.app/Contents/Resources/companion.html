@@ -551,7 +551,7 @@ const LOOK = {
     for (const o of OFF.outfits) for (const p of OFF.poses[o]) names.push(`off-${o}-${p}`);
     for (const f of ALL_FACES) names.push("face-" + f);
     for (const e of OFF.ember) names.push("ember-" + e);
-    names.push("off-casual-bday", "off-casual-heart", "ember-tail-layer", "layer-santa-hat", "layer-shades-on", "layer-shades-low", "layer-shades-head", "layer-headphones",
+    names.push("face-blinkeyes", "off-casual-bday", "off-casual-heart", "ember-tail-layer", "layer-santa-hat", "layer-shades-on", "layer-shades-low", "layer-shades-head", "layer-headphones",
                "prop-bedtime-book", "prop-bedtime-book-reading");
     return Promise.all(names.map((n) => new Promise((res) => {
       const im = new Image(); im.onload = () => { LOOK.cache[n] = true; res(); }; im.onerror = () => res(); im.src = LOOK.url(n);
@@ -560,7 +560,7 @@ const LOOK = {
   build() {
     const fig = $("figure"), fx = $("fx");
     const mk = (key, cls) => { const im = document.createElement("img"); im.className = "lay " + cls; im.alt = ""; im.draggable = false; fig.insertBefore(im, fx); this.imgs[key] = im; return im; };
-    mk("body", "body"); mk("tail", "tail"); mk("face", "face"); mk("hat", "top"); mk("shades", "top"); mk("phones", "top");
+    mk("body", "body"); mk("tail", "tail"); mk("face", "face"); mk("blink", "face"); mk("hat", "top"); mk("shades", "top"); mk("phones", "top");
     this.preload().then(() => { this.ready = true; renderPose(); });
   },
   set(key, name) {
@@ -1284,19 +1284,23 @@ function renderPose() {
 }
 new MutationObserver(renderPose).observe(document.body, { attributes: true, attributeFilter: ["data-mood", "data-type", "class"] });
 new MutationObserver(renderPose).observe($("char"), { attributes: true, attributeFilter: ["class"] });
-// Blinking: only over his calm face, and only if this outfit has a blink image
-(function blinkLoop() {
-  setTimeout(() => {
-    const blink = ART.have["blink" + ART.outfits[ART.outfit]], cur = ART.have[ART.shown];
-    if (LOOK.mode === "off" && LOOK.ready && !LOOK.faceOn && !LOOK.scene && !OFF.noFace.includes(LOOK.body) && !$("char").classList.contains("waving") && !ART.special) {
-      LOOK.set("face", "face-blink"); setTimeout(() => { if (!LOOK.faceOn) LOOK.set("face", null); }, 140);
-    } else if (blink && cur && $("figure").dataset.pose === "neutral" && !$("char").classList.contains("walking") && LOOK.mode !== "off" && !LOOK.faceOn) {
-      blink.classList.add("blinkframe", "on");
-      setTimeout(() => { blink.classList.remove("on"); setTimeout(() => blink.classList.remove("blinkframe"), 20); }, 140);
-    }
-    blinkLoop();
-  }, 2600 + Math.random() * 3400);
-})();
+// Blinking: a quick eyes-only overlay every few seconds, over any face that shares his usual head position
+const BLINK_POSES = ["neutral", "happy", "talk", "sassy", "sad", "love", "annoyed", "angry", "furious", "blink",
+                     "water-bottle", "clipboard", "headphones", "bday", "heart"];
+function doBlink() {
+  const c = $("char");
+  if (!LOOK.ready || !Companion.state.onScreen || c.classList.contains("walking")) return;
+  let ok;
+  if (LOOK.mode === "off") {
+    const shadesDown = LOOK.imgs.shades && LOOK.imgs.shades.classList.contains("on") && LOOK.shades !== "head";
+    ok = (!LOOK.scene || LOOK.scene === "ember") && !OFF.noFace.includes(LOOK.body) && !shadesDown;
+  } else ok = BLINK_POSES.includes($("figure").dataset.pose);
+  if (!ok) return;
+  LOOK.set("blink", "face-blinkeyes");
+  setTimeout(() => LOOK.set("blink", null), 130);
+  if (Math.random() < 0.15) setTimeout(() => { LOOK.set("blink", "face-blinkeyes"); setTimeout(() => LOOK.set("blink", null), 110); }, 330);   // the odd double blink
+}
+(function blinkLoop() { setTimeout(() => { try { doBlink(); } catch (e) {} blinkLoop(); }, 2400 + Math.random() * 3600); })();
 Companion.art = ART;
 
 /* ---------------- hair flop ----------------
