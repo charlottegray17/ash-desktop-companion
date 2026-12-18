@@ -232,12 +232,17 @@ Ash.app/
     birthdays.js                   reads birthdays from Calendar in the background
     corner.html, corner/           "Ash's Corner", an off-duty perch scene (retired in v2.1)
     art/                           144 transparent images: outfits, faces, layers, Ember, props, walk
+case-study/                        "Building Ash", the case-study web page (open index.html)
 CHANGELOG.md                       what changed in each version
 docs/
   Ash-user-guide.pdf               the one-page guide to what he does and when
   recraft-prompt-sheet.md          the prompt system used to make the art
   images/, gifs/                   everything shown in this README
 ```
+
+## The case study
+
+The story of how Ash was made, from the first sketch to the finished companion, is a web page of its own: [`case-study/`](case-study/). Download the folder and open `index.html` in a browser.
 
 ## What's next
 

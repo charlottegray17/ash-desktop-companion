@@ -1,0 +1,632 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Building Ash</title>
+<meta name="claude:search" content="A project case study of Ash, an animated firefighter desktop companion for macOS. It covers how he started, the pain points, goals, design stages, testing and lessons, with pictures and short clips. Station blue-grey and engine red look.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one long-read column (66ch) that opens out into wide media bands; sections split by strips of Ash's reflective coat tape. */
+:root {
+  --bg: #eef1f6;          /* station blue-grey */
+  --surface: #ffffff;
+  --ink: #1b2338;         /* turnout-coat navy */
+  --muted: #5a6380;
+  --line: #d5dbe6;
+  --accent: #c8321e;      /* engine red */
+  --accent-ink: #ffffff;
+  --tape: #d4ec46;        /* reflective lime */
+  --silver: #c9ced8;
+  --screen: #e6ebf2;      /* the "desktop" the clips were recorded on */
+  --code-bg: #1b2338;
+  --code-ink: #e8ecf5;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --step--1: 0.875rem; --step-0: 1.0625rem; --step-1: 1.3rem; --step-2: 1.7rem; --step-3: 2.4rem; --step-4: clamp(3.2rem, 9vw, 6.2rem);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11162a; --surface: #1a2138; --ink: #e9edf6; --muted: #a2abc4; --line: #2c3552;
+  --accent: #ff6a4d; --accent-ink: #1a0d08; --tape: #d4ec46; --silver: #5c6684; --screen: #e6ebf2;
+  --code-bg: #0b0f1d; --code-ink: #e8ecf5; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11162a; --surface: #1a2138; --ink: #e9edf6; --muted: #a2abc4; --line: #2c3552;
+  --accent: #ff6a4d; --accent-ink: #1a0d08; --tape: #d4ec46; --silver: #5c6684; --screen: #e6ebf2;
+  --code-bg: #0b0f1d; --code-ink: #e8ecf5; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: var(--step-0); line-height: 1.6; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.read { max-width: 66ch; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.08; text-wrap: balance; margin: 0; }
+h2 { font-size: var(--step-3); font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-size: var(--step-1); font-weight: 700; }
+p { margin: 0; }
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+.label { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+a { color: var(--accent); }
+img, video { max-width: 100%; display: block; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* reflective tape divider: lime / silver / lime, like the stripes on his coat */
+.tape { height: 14px; margin-block: 4.5rem; background: linear-gradient(var(--tape) 0 35%, var(--silver) 35% 65%, var(--tape) 65% 100%); border-radius: 2px; }
+
+/* ---- hero ---- */
+.hero { padding-block: 3.5rem 1rem; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 3rem; align-items: center; }
+.hero h1 { font-size: var(--step-4); font-weight: 800; letter-spacing: -0.03em; display: flex; align-items: center; gap: 0.25em; }
+.badge { font-family: var(--display); font-weight: 800; font-size: 0.28em; letter-spacing: 0; border: 3px solid var(--ink); border-radius: 0.6em 0.6em 1em 1em; padding: 0.25em 0.45em 0.3em; line-height: 1; transform: translateY(-0.4em); }
+.lede { font-size: var(--step-1); line-height: 1.45; max-width: 34ch; }
+.meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2rem; margin: 0; padding-top: 0.5rem; }
+.meta dt { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.meta dd { margin: 0.15rem 0 0; font-size: var(--step--1); }
+
+/* a little Mac screen for the clips */
+.screen { background: var(--screen); border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 18px 40px -24px rgba(16, 22, 44, .55); }
+.screen .bar { height: 26px; background: rgba(255,255,255,.75); display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 10px; font: 600 11px/1 var(--body); color: #1b2338; }
+.screen .bar img { width: 16px; height: 16px; }
+.screen video { width: 100%; height: auto; }
+.cap { font-size: var(--step--1); color: var(--muted); margin-top: 0.6rem; }
+
+/* speech bubbles: his real lines */
+.bubble { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 0.9rem 1.1rem; position: relative; font-size: var(--step--1); line-height: 1.5; box-shadow: 0 8px 20px -16px rgba(16,22,44,.45); }
+.bubble::after { content: ""; position: absolute; bottom: -8px; left: 28px; width: 14px; height: 14px; background: var(--surface); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+.bubble .who { display: block; font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
+.dots { letter-spacing: 0.15em; color: var(--accent); }
+
+/* ---- sections ---- */
+section { scroll-margin-top: 1rem; }
+.sec-head { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 2rem; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+
+.pains { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2.5rem; }
+.pains li { border-top: 2px solid var(--ink); padding-top: 0.8rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.pains strong { font-family: var(--display); font-size: var(--step-1); }
+
+.goals { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
+.goals th, .goals td { text-align: left; padding: 0.75rem 0.9rem 0.75rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.goals th { font-family: var(--mono); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.goals td:first-child { font-weight: 700; white-space: nowrap; }
+.goals .num { font-variant-numeric: tabular-nums; font-family: var(--mono); white-space: nowrap; }
+.table-scroll { overflow-x: auto; }
+
+.ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+.rung { display: flex; flex-direction: column; gap: 0.75rem; }
+.rung img { width: 100%; max-width: 180px; margin-inline: auto; }
+.rung .lv { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.rung .lv b { color: var(--accent); }
+
+/* stages: a real sequence, so they're numbered */
+.stages { list-style: none; counter-reset: stage; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4rem; }
+.stage { counter-increment: stage; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 2.5rem; align-items: start; }
+.stage-text { display: flex; flex-direction: column; gap: 0.9rem; }
+.stage-text::before { content: "Stage " counter(stage); font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.ash-fig { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
+.ash-fig img { border-radius: 8px; }
+.evo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.evo figure { margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.evo figcaption, .ash-row figcaption { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); text-align: center; }
+.ash-row { display: grid; gap: 0.75rem; }
+.ash-row.r3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ash-row.r4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ash-row figure { margin: 0; display: flex; flex-direction: column; gap: 0.35rem; align-items: center; }
+.checker { background-color: #f3f5f9; background-image: linear-gradient(45deg, #dde2ea 25%, transparent 25%), linear-gradient(-45deg, #dde2ea 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #dde2ea 75%), linear-gradient(-45deg, transparent 75%, #dde2ea 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; border-radius: 10px; }
+
+pre, code { font-family: var(--mono); }
+pre { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 1rem 1.1rem; font-size: 0.8rem; line-height: 1.55; overflow-x: auto; margin: 0; white-space: pre; }
+pre .hl { color: #ffb4a3; }
+pre .ok { color: #d4ec46; }
+code { font-size: 0.88em; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 0.1em 0.35em; border-radius: 5px; }
+
+.arch { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.6rem; align-items: center; font-size: var(--step--1); }
+.arch .box { border: 2px solid var(--ink); border-radius: 12px; padding: 0.8rem 0.9rem; background: var(--surface); display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.arch .box b { font-family: var(--mono); font-size: 0.8rem; }
+.arch .box span { color: var(--muted); }
+.arch .wire { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-align: center; line-height: 1.3; }
+.arch .launcher { grid-column: 1 / -1; border-style: dashed; }
+
+.menu { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem; font-size: 0.86rem; box-shadow: 0 16px 30px -20px rgba(16,22,44,.6); max-width: 290px; }
+.menu div { padding: 0.32rem 0.6rem; border-radius: 6px; }
+.menu .st { color: var(--muted); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 0.3rem 0.3rem; }
+.menu .tick::before { content: "✓ "; }
+
+/* bug cards */
+.bugs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.bug { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.bug dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 0.8rem; font-size: var(--step--1); }
+.bug dt { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 0.2rem; }
+.bug dd { margin: 0; }
+.bug.wide { grid-column: 1 / -1; }
+
+/* moods gallery */
+.moods { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.75rem 0.5rem; }
+.moods figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+.moods figcaption { font-family: var(--mono); font-size: 0.68rem; text-align: center; color: var(--muted); }
+.clips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.clips figure { margin: 0; }
+
+.skills { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2.5rem; }
+.skills li { display: flex; flex-direction: column; gap: 0.3rem; }
+.skills strong { font-family: var(--display); font-size: var(--step-1); }
+
+.takeaway { font-family: var(--display); font-weight: 500; font-size: var(--step-1); line-height: 1.45; border-left: 4px solid var(--tape); padding-left: 1.1rem; }
+.stats { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin-top: 1rem; }
+.stats div { display: flex; flex-direction: column; }
+.stats b { font-family: var(--display); font-size: var(--step-3); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.stats span { font-size: var(--step--1); color: var(--muted); }
+
+footer { padding-block: 3rem 4rem; color: var(--muted); font-size: var(--step--1); }
+
+
+/* stacked stages: text on top, pictures full width underneath */
+.stage--wide { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.stage--wide .stage-text { max-width: 66ch; }
+.stage--wide pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.stage--wide .ash-fig.r3 { max-width: 760px; }
+.ash-row::before, .ash-row::after { content: none !important; display: none !important; }
+
+/* keep text left-aligned even if the blog theme justifies paragraphs */
+p, li, div, span, dd, dt, td, th, figcaption, h1, h2, h3 { text-align: left !important; }
+.ash-row figcaption, .moods figcaption, .evo figcaption, .arch .wire, .lightbox figcaption { text-align: center !important; }
+
+/* click to enlarge */
+.zoomable { cursor: zoom-in; }
+.lightbox { position: fixed; inset: 0; z-index: 99999; background: rgba(12, 16, 30, .86); display: flex; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); cursor: zoom-out; }
+.lightbox[hidden] { display: none !important; }
+.lightbox img { max-width: min(1100px, 100%); max-height: 88vh; width: auto; height: auto; border-radius: 12px; background: #eef1f6; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.lightbox figcaption { color: #e9edf6; font-family: var(--mono); font-size: 0.8rem; margin-top: 0.75rem; text-align: center; }
+.lightbox figure { margin: 0; display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+.lightbox button { position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); background: #fff; color: #1b2338; border: 0; border-radius: 999px; width: 40px; height: 40px; font-size: 20px; line-height: 1; cursor: pointer; }
+
+@media (max-width: 860px) {
+  .hero, .two, .stage { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  .moods { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .clips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .pains, .skills, .bugs, .meta { grid-template-columns: minmax(0, 1fr); }
+  .clips { grid-template-columns: minmax(0, 1fr); }
+  .ash-row.r4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .arch { grid-template-columns: minmax(0, 1fr); }
+  .arch .wire { padding: 0.2rem 0; }
+  .tape { margin-block: 3rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+.ash-row.r6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 560px) { .ash-row.r6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>
+
+<header class="wrap hero">
+  <div class="stack" style="gap:1.4rem">
+    <span class="label">Project case study · Desktop companion for macOS</span>
+    <h1>Ash <span class="badge" aria-label="Station 17">17</span></h1>
+    <p class="lede">A sassy little firefighter who lives in the corner of my Mac, keeps me watered, stretched and blinking, and records the hours I actually work.</p>
+    <dl class="meta">
+      <div><dt>My role</dt><dd>Idea, personality, art direction, testing and every bit of feedback</dd></div>
+      <div><dt>Built with</dt><dd>Claude (code and build), Recraft (character art), HTML, CSS and JavaScript</dd></div>
+      <div><dt>Runs on</dt><dd>My MacBook, as a small app with a menu bar icon</dd></div>
+      <div><dt>When</dt><dd>Autumn 2026, in evenings and weekends</dd></div>
+      <div><dt>Ash's birthday</dt><dd>30 October 2026</dd></div>
+    </dl>
+  </div>
+  <figure style="margin:0">
+    <div class="screen">
+      <div class="bar"><span>Mon 09:20</span><img src="img/menubar-icon.png" alt="Ash's menu bar icon"></div>
+      <video src="media/demo.mp4" poster="media/demo.jpg" autoplay muted loop playsinline aria-label="Ash visits three times: a screen break, a water check and a stretch, celebrating each time before walking off"></video>
+    </div>
+    <figcaption class="cap">A few of his visits through the day: a screen break, a water check and a stretch, each with its own little celebration.</figcaption>
+  </figure>
+</header>
+
+<div class="wrap"><div class="tape" role="presentation"></div></div>
+
+<!-- HOW IT STARTED -->
+<section class="wrap" id="how-it-started" aria-labelledby="h-start">
+  <div class="sec-head read" style="margin-bottom:0">
+    <span class="label">How it started</span>
+    <h2 id="h-start">Like the Microsoft paperclip, but a person</h2>
+    <p>I'd seen someone build a desktop companion that reminded them to drink water. It walked off happily if they had, and got angrier if they hadn't. I wanted one of my own to keep me company through the day: a bit like the Microsoft paperclip, but a person of my choosing.</p>
+    <p>I asked Claude on Friday 30 October 2026. By the end of that day I'd settled on a sassy firefighter, and Ash was installed on my Mac. So that's his birthday.</p>
+  </div>
+</section>
+
+<div class="wrap"><div class="tape" role="presentation"></div></div>
+
+<!-- PAIN POINTS -->
+<section class="wrap" id="pain-points" aria-labelledby="h-pain">
+  <div class="sec-head read">
+    <span class="label">The pain points</span>
+    <h2 id="h-pain">Long days at a laptop, and reminders I'd learnt to ignore</h2>
+    <p>I work remotely, at a laptop, for most of the day. Without a commute or colleagues around me, the small healthy habits slipped first.</p>
+  </div>
+  <ul class="pains">
+    <li><strong>Hours without moving</strong><span>I'd look up and realise I hadn't left my chair since the morning.</span></li>
+    <li><strong>Forgetting to drink</strong><span>A full glass of water at 9am, still full at 3pm.</span></li>
+    <li><strong>Tired eyes</strong><span>Back-to-back screen time with no breaks for my eyes.</span></li>
+    <li><strong>Blurry working hours</strong><span>No clear start or finish, so I never really knew how long I'd worked.</span></li>
+    <li><strong>Notification blindness</strong><span>Calendar alerts and reminder apps are easy to swipe away without a second thought.</span></li>
+    <li><strong>Nobody cheering me on</strong><span>Working alone means no one notices the small wins in the middle of the day.</span></li>
+  </ul>
+</section>
+
+<div class="wrap"><div class="tape" role="presentation"></div></div>
+
+<!-- GOALS -->
+<section class="wrap" id="goals" aria-labelledby="h-goals">
+  <div class="sec-head read">
+    <span class="label">The goals</span>
+    <h2 id="h-goals">A companion, not another notification</h2>
+    <p>The idea was a character with enough personality that ignoring him would feel rude. He'd nudge me at sensible intervals, get properly dramatic if I kept saying "not yet", and keep an honest timesheet in the background.</p>
+  </div>
+  <div class="two">
+    <div class="table-scroll">
+      <table class="goals">
+        <thead><tr><th>Nudge</th><th>How often</th><th>What he wants</th></tr></thead>
+        <tbody>
+          <tr><td>👀 Screen break</td><td class="num">every 20 min</td><td>Look at something 20 feet away for 20 seconds</td></tr>
+          <tr><td>💧 Water</td><td class="num">every 45 min</td><td>Drink something. He holds up his bottle</td></tr>
+          <tr><td>🧘 Stretch</td><td class="num">every 60 min</td><td>Stand up and move about</td></tr>
+          <tr><td>🔥 Pep talk</td><td class="num">10:30 · 13:00 · 15:30</td><td>Encouragement, no telling-off</td></tr>
+          <tr><td>🕘 Timesheet</td><td class="num">all day</td><td>Start time, clock-off and real active time at the keyboard</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="stack" style="gap:1.4rem">
+      <p class="read">The personality brief was <em>sarcastic best friend</em>: teasing, a bit dramatic, but obviously on my side. Every line he says was written to that brief.</p>
+      <div class="bubble"><span class="who">💧 Water check <span class="dots">●○○○</span></span>Quick welfare check: you're about 60% water and currently running on fumes and spreadsheets. Drink something.</div>
+      <div class="bubble"><span class="who">👀 Screen break <span class="dots">●○○○</span></span>Eyes off the screen. Look at something 20 feet away for 20 seconds. I'll wait. I'm very patient. (I'm not.)</div>
+    </div>
+  </div>
+
+  <div style="margin-top:3.5rem" class="stack">
+    <h3>The escalation ladder</h3>
+    <p class="read">Each "not yet" moves him up a level, and so does ignoring him for three minutes. Clicking Done at any point gets a cheer and he walks off.</p>
+    <div class="ladder" style="margin-top:1rem">
+      <div class="rung"><img src="img/mood-sassy.png" alt="Ash smirking"><span class="lv"><b>●○○○</b> Level 1 · sassy</span><div class="bubble">Eyes off the screen. I'll wait. I'm very patient. (I'm not.)</div></div>
+      <div class="rung"><img src="img/mood-annoyed.png" alt="Ash looking unimpressed"><span class="lv"><b>●●○○</b> Level 2 · annoyed</span><div class="bubble">Still no water? Bold choice. I respect it. I hate it, but I respect it.</div></div>
+      <div class="rung"><img src="img/mood-hose-angry.png" alt="Ash holding a firehose, frowning"><span class="lv"><b>●●●○</b> Level 3 · angry</span><div class="bubble">Charlotte. I carry people out of burning buildings. I can absolutely carry a glass of water to your desk.</div></div>
+      <div class="rung"><img src="img/mood-hose-furious.png" alt="Ash red-faced and shouting with the firehose"><span class="lv"><b>●●●●</b> Level 4 · furious</span><div class="bubble">THIS IS A HYDRATION EMERGENCY. I'm calling it in.</div></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="tape" role="presentation"></div></div>
+
+<!-- DESIGN AND BUILD -->
+<section class="wrap" id="design-build" aria-labelledby="h-build">
+  <div class="sec-head read">
+    <span class="label">Design and implementation</span>
+    <h2 id="h-build">From a drawn sketch to an illustrated character</h2>
+    <p>Ash went through three looks and a lot of plumbing. These are the stages in the order they happened.</p>
+  </div>
+  <ol class="stages">
+    <li class="stage stage--wide">
+      <div class="stage-text">
+        <h3>A first, slim Ash</h3>
+        <p>The first version was drawn entirely in code as an SVG: separate arms, legs, eyes and mouths that CSS could move. He could walk, blink, tap his foot and swap between six faces as his mood changed. It proved the idea worked on my desktop.</p>
+      </div>
+      <div class="ash-fig ash-row r6">
+        <figure><img src="img/v1-neutral.png" alt="Slim Ash, neutral"><figcaption>neutral</figcaption></figure>
+        <figure><img src="img/v1-sassy.png" alt="Slim Ash, sassy smirk"><figcaption>sassy</figcaption></figure>
+        <figure><img src="img/v1-annoyed.png" alt="Slim Ash, annoyed"><figcaption>annoyed</figcaption></figure>
+        <figure><img src="img/v1-angry.png" alt="Slim Ash, angry and red-cheeked"><figcaption>angry</figcaption></figure>
+        <figure><img src="img/v1-furious.png" alt="Slim Ash, furious and shouting, with siren lights"><figcaption>furious</figcaption></figure>
+        <figure><img src="img/v1-happy.png" alt="Slim Ash, happy"><figcaption>happy</figcaption></figure>
+      </div>
+    </li>
+    <li class="stage">
+      <div class="stage-text">
+        <h3>Exploring a cuter style</h3>
+        <p>Slim Ash felt a bit stiff, so I compared three directions: Chibi, Cuddly and Plushie. Cuddly won, with a round tummy, chubby arms and closed-eye smiles, and became version 2.</p>
+      </div>
+      <div class="ash-fig"><img src="img/ash-options.png" alt="Three style options side by side: Chibi Ash, Cuddly Ash and Plushie Ash"></div>
+    </li>
+    <li class="stage stage--wide">
+      <div class="stage-text">
+        <h3>Going to Recraft</h3>
+        <p>Drawing in code had taken Ash as far as it could. I wanted a properly illustrated character, so I moved to Recraft and started generating. My first generations went from a flat, simple take to the floppy hair, moustache and beauty mark that made him feel like Ash. The floppy-haired version became the master image that every later expression is edited from.</p>
+      </div>
+      <div class="ash-fig"><img src="img/recraft-first-generations.png" alt="Five early Recraft generations of Ash side by side, from a simple flat-haired version to floppy-haired versions with a moustache and boots"></div>
+    </li>
+    <li class="stage">
+      <div class="stage-text">
+        <h3>The firehose</h3>
+        <p>The signature moment: if I keep skipping water, he gets a hose out and sprays my speech bubble. The stream is drawn live from the nozzle to wherever the bubble sits, with droplets and drips, and the bubble shakes as it gets soaked. At the top level the helmet goes on and the sirens flash.</p>
+      </div>
+      <div class="ash-fig" style="max-width:360px"><img src="media/sirens.jpg" alt="Ash in his helmet, red-faced, spraying a speech bubble that says it's a hydration emergency"></div>
+    </li>
+    <li class="stage">
+      <div class="stage-text">
+        <h3>Making him a real Mac app</h3>
+        <p>There's no Xcode here. Ash is a hand-made app built only from what comes with macOS: a see-through, always-on-top window holding a web page. The page is the character and all his behaviour. The Mac side handles the window, the timesheet (it reads how long the keyboard and mouse have been idle) and the menu bar icon.</p>
+        <p>The two halves talk through the page's title, which turned out to be the most reliable channel.</p>
+      </div>
+      <div class="ash-fig arch" role="img" aria-label="Diagram: a launcher starts the Mac side, which talks to the web page in both directions">
+        <div class="box launcher"><b>Ash.app launcher</b><span>Starts him in the background, or calls him over if he's already running</span></div>
+        <div class="box"><b>Mac side</b><span>Window, menu bar icon, timesheet, keyboard and mouse idle time</span></div>
+        <div class="wire">page title →<br>← JavaScript calls</div>
+        <div class="box"><b>Web page</b><span>Character art, moods, lines, timers and escalation</span></div>
+      </div>
+    </li>
+    <li class="stage stage--wide">
+      <div class="stage-text">
+        <h3>The makeover: illustrated art</h3>
+        <p>With the Recraft master chosen, I edited it into every expression and pose. He now has three outfits, chosen as he walks in: no helmet for everyday check-ins, helmet tucked under his arm for pep talks, and helmet on when things get serious.</p>
+        <p>Every image shares the same canvas, scale and foot position, so he can switch expressions without jumping.</p>
+      </div>
+      <div class="ash-fig ash-row r3">
+        <figure><img src="img/outfit-neutral.png" alt="Ash without a helmet"><figcaption>everyday</figcaption></figure>
+        <figure><img src="img/outfit-neutral-tucked.png" alt="Ash with his helmet tucked under his arm"><figcaption>off duty</figcaption></figure>
+        <figure><img src="img/outfit-neutral-helmet.png" alt="Ash wearing his helmet"><figcaption>on duty</figcaption></figure>
+      </div>
+    </li>
+    <li class="stage stage--wide">
+      <div class="stage-text">
+        <h3>A prompt that keeps him consistent</h3>
+        <p>The hardest part of AI-generated sprites is consistency. My prompt sheet starts with a fixed block I paste every time, then a one-line change for each file, saved under an exact filename.</p>
+      </div>
+      <pre>Using the supplied reference image of Ash, create a new version
+that changes ONLY what is described below.
+Preserve Ash's exact appearance: floppy brown hair, little moustache,
+beauty mark, brown eyes, navy coat with reflective stripes...
+<span class="hl">NO HELMET</span>: he is not wearing a helmet and is not holding one.
+Keep the identical canvas, scale and position as the reference.
+<span class="hl">Transparent background, PNG.</span>
+
+<span class="ok">blink.png</span>  Exactly the same as the reference, but both eyes
+           closed mid-blink. Relaxed face, nothing else changes.</pre>
+    </li>
+    <li class="stage stage--wide">
+      <div class="stage-text">
+        <h3>A real walk cycle</h3>
+        <p>Recraft drew him three-quarters on, facing left, which is exactly the way he walks in. I used four frames: a stride with arms back, a passing step, a stride with his fist forward, then another passing step. That way his arms properly swing in turn. Walking out, the frames are mirrored so he faces where he's going.</p>
+      </div>
+      <div class="ash-fig ash-row r4">
+        <figure><img src="img/walk-1.png" alt="Walk frame 1: stride, arms back"><figcaption>1 · stride</figcaption></figure>
+        <figure><img src="img/walk-4.png" alt="Walk frame 2: passing step"><figcaption>2 · passing</figcaption></figure>
+        <figure><img src="img/walk-3.png" alt="Walk frame 3: stride, fist forward"><figcaption>3 · stride</figcaption></figure>
+        <figure><img src="img/walk-2.png" alt="Walk frame 4: passing step, fist forward"><figcaption>4 · passing</figcaption></figure>
+      </div>
+    </li>
+    <li class="stage">
+      <div class="stage-text">
+        <h3>Hair flop</h3>
+        <p>The art is flat, so there's no hair layer to move. Instead, three loose locks are drawn on top, rooted inside his hair and falling over the notch in his hairline. Each one swings from its root: in time with his steps, with a bounce after a happy hop, and a slow drift while he stands.</p>
+        <p>My feedback on the first version shaped the final one: softer, rounded roots and highlights that taper to a point inside the outline.</p>
+      </div>
+      <div class="stack">
+        <div class="screen" style="max-width:320px"><video src="media/hair-closeup.mp4" poster="media/hair-closeup.jpg" autoplay muted loop playsinline aria-label="Close-up of Ash hopping with his hair bouncing"></video></div>
+        <div class="ash-fig"><img src="img/hair-locks-zoom.png" alt="Close-up of the drawn hair locks over Ash's hairline, in standing and walking frames"></div>
+      </div>
+    </li>
+    <li class="stage">
+      <div class="stage-text">
+        <h3>An icon and a menu bar home</h3>
+        <p>A fiery app icon from his portrait, and a menu bar icon so I can call him over, send him away, take a lunch break or clock off without waiting for him to appear. The menu only shows what makes sense right now, with a status line at the top.</p>
+      </div>
+      <div class="ash-fig" style="display:flex;gap:1.25rem;align-items:center;flex-wrap:wrap">
+        <img src="img/app-icon.png" alt="App icon: Ash's smirking portrait on a background of flames" style="width:160px">
+        <div class="menu" aria-label="Ash's menu bar menu">
+          <div class="st">On shift since 09:04</div><hr>
+          <div>🚒&nbsp; Call Ash over</div><div>👋&nbsp; Send Ash away for now</div><hr>
+          <div>🥪&nbsp; Lunch break (1 hour)</div><div>📞&nbsp; On a call (30 min)</div><div>🏁&nbsp; Clock off for today</div><hr>
+          <div class="tick">Hair flop</div><hr>
+          <div>📊&nbsp; My hours</div><div>🗂&nbsp; Open timesheet</div><hr><div>Quit Ash</div>
+        </div>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<div class="wrap"><div class="tape" role="presentation"></div></div>
+
+<!-- TESTING -->
+<section class="wrap" id="testing" aria-labelledby="h-test">
+  <div class="sec-head read">
+    <span class="label">Testing and amendments</span>
+    <h2 id="h-test">What broke, and how we found out</h2>
+    <p>Every change was checked with screenshots of every mood and outfit, and timed tests that fast-forward a whole afternoon. Ash also keeps a diary of everything he does, which made almost every bug findable.</p>
+  </div>
+  <div class="bugs">
+    <article class="bug wide">
+      <h3>Backgrounds that weren't transparent</h3>
+      <div class="two" style="gap:1.5rem">
+        <dl>
+          <dt>Symptom</dt><dd>Some new images would have shown as white boxes on my desktop.</dd>
+          <dt>Cause</dt><dd>11 of the first 21 files had no transparency layer at all, even though the prompt asked for one. Edited images often come back on white.</dd>
+          <dt>Fix</dt><dd>Check every batch on a dark background before using it. White ones go in their own folder, and walk frames that arrived white were cut out by hand to match.</dd>
+        </dl>
+        <figure style="margin:0" class="stack"><img src="img/qa-white-vs-transparent.png" alt="The same angry Ash twice on a dark background: on the left with a white box around him, on the right cleanly cut out" style="border-radius:10px"><figcaption class="cap">Same image, before and after: on a dark desktop the white one is a box.</figcaption></figure>
+      </div>
+    </article>
+    <article class="bug">
+      <h3>Ten pep talks in five minutes</h3>
+      <dl>
+        <dt>Symptom</dt><dd>At 13:00 he kept popping back with the same pep talk.</dd>
+        <dt>Cause</dt><dd>He noted the talk as done under "13" but checked for "13:00", so it never counted as done.</dd>
+        <dt>Fix</dt><dd>One line. A simulated afternoon from 12:20 to 14:10 now gives exactly one pep talk.</dd>
+      </dl>
+    </article>
+    <article class="bug">
+      <h3>He wouldn't cry</h3>
+      <dl>
+        <dt>Symptom</dt><dd>"Just visiting" gave his calm face instead of the new sad one.</dd>
+        <dt>Cause</dt><dd>Four times in ten he arrived with his helmet tucked, and the sad art only exists without a helmet.</dd>
+        <dt>Fix</dt><dd>He now always arrives without a helmet when called over, and takes it off for any heartfelt moment.</dd>
+      </dl>
+    </article>
+    <article class="bug wide">
+      <h3>The menu bar icon that froze him</h3>
+      <div class="two" style="gap:1.5rem">
+        <dl>
+          <dt>Symptom</dt><dd>After adding the menu bar icon, Ash wouldn't open at all.</dd>
+          <dt>Cause</dt><dd>His diary stopped right where the icon was being set up. The menu clicks used a custom macOS object type, which had frozen him once before.</dd>
+          <dt>Fix</dt><dd>Menu clicks now drop a note in a plain list that he checks several times a second. A second slip filled the diary with errors, so that message is now logged once at most.</dd>
+        </dl>
+        <pre>21:48:34 window ok
+21:48:34 web view ok, loading page
+21:48:34 finished launching
+<span class="hl">old copy not responding; restarting it</span>
+
+23:18:40 menu bar: 5 attach
+<span class="ok">23:18:40 menu bar icon ok</span>
+23:19:05 menu bar: summon</pre>
+      </div>
+    </article>
+    <article class="bug">
+      <h3>A walk cycle that wouldn't swap legs</h3>
+      <dl>
+        <dt>Symptom</dt><dd>The image editor couldn't produce a true opposite stride.</dd>
+        <dt>Cause</dt><dd>Every stride frame had the same leg forward.</dd>
+        <dt>Fix</dt><dd>Reorder the frames so the arms alternate, and lift him on the passing steps. At his size it reads as a proper walk.</dd>
+      </dl>
+    </article>
+    <article class="bug">
+      <h3>Spray aiming at the floor</h3>
+      <dl>
+        <dt>Symptom</dt><dd>Recording these clips, the hose sprayed downwards.</dd>
+        <dt>Cause</dt><dd>The recording doubled the page size, which confused where the nozzle was. The app itself was fine.</dd>
+        <dt>Fix</dt><dd>Correct the positions in the recording setup only.</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<div class="wrap"><div class="tape" role="presentation"></div></div>
+
+<!-- SKILLS -->
+<section class="wrap" id="skills" aria-labelledby="h-skills">
+  <div class="sec-head read">
+    <span class="label">Skills learnt</span>
+    <h2 id="h-skills">What building Ash taught me</h2>
+  </div>
+  <ul class="skills">
+    <li><strong>Prompting for consistency</strong><span>A fixed reference block, one change per image, exact filenames, and checking each result against the master.</span></li>
+    <li><strong>Asset quality checks</strong><span>Transparency, alignment, sizes and a naming system that shows at a glance what's missing or needs regenerating.</span></li>
+    <li><strong>Animation basics</strong><span>Walk cycles and passing poses, secondary motion like hair and hops, and keeping every frame on the same baseline.</span></li>
+    <li><strong>Designing nudges</strong><span>Timing, escalation and personality, so a reminder feels like a friend rather than an alarm.</span></li>
+    <li><strong>Debugging with logs</strong><span>Reading a step-by-step diary to see exactly where something stops, then testing the fix before it ships.</span></li>
+    <li><strong>Directing an AI collaborator</strong><span>Clear briefs, specific feedback on what I saw, and deciding what's worth paying to generate next.</span></li>
+  </ul>
+</section>
+
+<div class="wrap"><div class="tape" role="presentation"></div></div>
+
+<!-- OUTCOME -->
+<section class="wrap" id="outcome" aria-labelledby="h-out">
+  <div class="sec-head read">
+    <span class="label">The outcome</span>
+    <h2 id="h-out">An adorable little desktop companion</h2>
+    <p>Ash now runs every working day: greeting me at 9, nudging me through the day, cheering when I do as I'm told, and recording the hours I actually worked.</p>
+  </div>
+  <div class="stats">
+    <div><b>16</b><span>expressions and poses</span></div>
+    <div><b>3</b><span>outfits</span></div>
+    <div><b>4</b><span>levels of drama</span></div>
+    <div><b>4</b><span>walk-cycle frames</span></div>
+    <div><b>30</b><span>sprite images in total</span></div>
+  </div>
+
+  <h3 style="margin-top:3rem">Every face he can pull</h3>
+  <div class="moods" style="margin-top:1.25rem">
+    <figure><img src="img/mood-neutral.png" alt=""><figcaption>neutral</figcaption></figure>
+    <figure><img src="img/mood-blink.png" alt=""><figcaption>blink</figcaption></figure>
+    <figure><img src="img/mood-sassy.png" alt=""><figcaption>sassy</figcaption></figure>
+    <figure><img src="img/mood-annoyed.png" alt=""><figcaption>annoyed</figcaption></figure>
+    <figure><img src="img/mood-angry.png" alt=""><figcaption>angry</figcaption></figure>
+    <figure><img src="img/mood-furious.png" alt=""><figcaption>furious</figcaption></figure>
+    <figure><img src="img/mood-happy.png" alt=""><figcaption>happy</figcaption></figure>
+    <figure><img src="img/mood-talk.png" alt=""><figcaption>talking</figcaption></figure>
+    <figure><img src="img/mood-love.png" alt=""><figcaption>love-struck</figcaption></figure>
+    <figure><img src="img/mood-sad.png" alt=""><figcaption>sad</figcaption></figure>
+    <figure><img src="img/mood-water-bottle.png" alt=""><figcaption>water</figcaption></figure>
+    <figure><img src="img/mood-cheers.png" alt=""><figcaption>cheers</figcaption></figure>
+    <figure><img src="img/mood-stretch.png" alt=""><figcaption>stretch</figcaption></figure>
+    <figure><img src="img/mood-wave.png" alt=""><figcaption>wave</figcaption></figure>
+    <figure><img src="img/mood-hose-angry.png" alt=""><figcaption>hose, angry</figcaption></figure>
+    <figure><img src="img/mood-hose-furious.png" alt=""><figcaption>hose, furious</figcaption></figure>
+  </div>
+
+  <h3 style="margin-top:3.5rem">Ash in action</h3>
+  <div class="clips" style="margin-top:1.25rem">
+    <figure><div class="screen"><video src="media/escalation.mp4" poster="media/escalation.jpg" autoplay muted loop playsinline aria-label="Ash escalates from friendly to a full hydration emergency"></video></div><figcaption class="cap">Ignoring water: from bottle to firehose.</figcaption></figure>
+    <figure><div class="screen"><video src="media/sirens.mp4" poster="media/sirens.jpg" autoplay muted loop playsinline aria-label="Ash in his helmet, furious, with flashing sirens, spraying the bubble"></video></div><figcaption class="cap">Full emergency: helmet, sirens, spray.</figcaption></figure>
+    <figure><div class="screen"><video src="media/cheers.mp4" poster="media/cheers.jpg" autoplay muted loop playsinline aria-label="Ash raises his water bottle in a toast and hops"></video></div><figcaption class="cap">Drank it: a toast, a hop, and off he goes.</figcaption></figure>
+    <figure><div class="screen"><video src="media/stretch.mp4" poster="media/stretch.jpg" autoplay muted loop playsinline aria-label="Ash stretches with his arms above his head"></video></div><figcaption class="cap">Stretching with me.</figcaption></figure>
+    <figure><div class="screen"><video src="media/love.mp4" poster="media/love.jpg" autoplay muted loop playsinline aria-label="Ash blushes with heart eyes after a thank you"></video></div><figcaption class="cap">"Thanks, Ash": heart eyes.</figcaption></figure>
+    <figure><div class="screen"><video src="media/sad.mp4" poster="media/sad.jpg" autoplay muted loop playsinline aria-label="Ash looks sad, sheds a tear and walks away"></video></div><figcaption class="cap">"Just visiting": off to polish the truck alone.</figcaption></figure>
+  </div>
+</section>
+
+<div class="wrap"><div class="tape" role="presentation"></div></div>
+
+<!-- TAKEAWAYS -->
+<section class="wrap" id="takeaways" aria-labelledby="h-take">
+  <div class="sec-head read">
+    <span class="label">Takeaways</span>
+    <h2 id="h-take">From an idea to a character, fast</h2>
+  </div>
+  <div class="two">
+    <p class="takeaway">The best part was how quickly an idea could become something real. I'd describe what I wanted, see it on my desktop, react to it, and the next version would follow. Building felt dynamic rather than slow and technical.</p>
+    <p class="takeaway">I got to use new tools on my Mac and learn how scripts, apps and image assets fit together. Simple illustrations became a character who moves, breathes, blinks and has opinions about my water intake.</p>
+  </div>
+</section>
+
+<div class="wrap"><div class="tape" role="presentation"></div></div>
+
+<!-- NEXT STEPS -->
+<section class="wrap" id="next-steps" aria-labelledby="h-next">
+  <div class="sec-head read">
+    <span class="label">Next steps</span>
+    <h2 id="h-next">What's next for Ash</h2>
+  </div>
+  <ul class="skills">
+    <li><strong>Perfect the walk cycle</strong><span>A true opposite stride, so every step looks as smooth as the arm swing.</span></li>
+    <li><strong>Off-duty outfits</strong><span>Something comfier for after work, so Ash can wind down with me into my other projects: studying Spanish, writing, and working on this blog.</span></li>
+    <li><strong>A holiday edition</strong><span>With Christmas coming up, a festive Ash has to happen.</span></li>
+    <li><strong>Real-world testing</strong><span>Using him through proper working weeks, tweaking his settings as needed, and adding new checkpoints for reasons I haven't even thought of yet.</span></li>
+  </ul>
+</section>
+
+<footer class="wrap">
+  <p>Ash · Station 17 · built in autumn 2026. Character art made with Recraft; built and tested with Claude.</p>
+</footer>
+
+
+<div class="lightbox" id="ash-lightbox" hidden role="dialog" aria-modal="true" aria-label="Enlarged image">
+  <button type="button" aria-label="Close">✕</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+</div>
+<script>
+  // Click any picture to see it bigger; click again, the ✕ or Escape to close.
+  (function () {
+    var box = document.getElementById('ash-lightbox'); if (!box) return;
+    var big = box.querySelector('img'), cap = box.querySelector('figcaption');
+    var root = box.closest('.ash-cs') || document;
+    var pics = root.querySelectorAll('.stages img, .ladder img, .moods img, .bug img');
+    function close() { box.hidden = true; }
+    pics.forEach(function (img) {
+      if (img.closest('.screen .bar') || img.classList.contains('p3_pin_hover_btn') || img.closest('a.pin')) return;
+      img.classList.add('zoomable'); img.setAttribute('tabindex', '0');
+      function open(e) { if (e) { e.preventDefault(); e.stopPropagation(); }
+        big.src = img.currentSrc || img.src; big.alt = img.alt || ''; cap.textContent = img.alt || ''; box.hidden = false; box.querySelector('button').focus(); }
+      img.addEventListener('click', open);
+      img.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') open(e); });
+    });
+    box.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) close(); });
+  })();
+</script>
+<script>
+  // Respect reduced motion: pause the clips and give them controls instead of autoplaying.
+  try {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('video').forEach(v => { v.removeAttribute('autoplay'); v.pause(); v.controls = true; });
+    }
+  } catch (e) {}
+</script>
+
+</body></html>
